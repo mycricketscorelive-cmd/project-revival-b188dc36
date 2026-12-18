@@ -71,7 +71,7 @@ export default function Spin() {
     <View className="items-center gap-item">
       <View className="min-h-[76px] items-center justify-center">
         {prize !== null ? (
-          <Animated.View key={`${prize}-${turned.current}`} entering={ZoomIn.springify().dampingRatio(0.7).duration(420)} className="items-center">
+          <Animated.View key={`${prize}-${turned.current}`} entering={ZoomIn.springify().dampingRatio(0.7).duration(420)} style={{ alignItems: "center" }}>
             <Text className="text-[13px] text-muted-foreground">YOU WON</Text>
             <Coins amount={prize} signed size={44} className="text-primary" />
           </Animated.View>

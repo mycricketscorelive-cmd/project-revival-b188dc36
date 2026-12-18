@@ -91,7 +91,7 @@ type Point = { x: number; y: number };
 
 /** Where each seat sits around the felt, the player at the bottom and the rest in turn around the rail. */
 function seatPoints(n: number, w: number, h: number): Point[] {
-  const rx = w / 2 - 42;
+  const rx = w / 2 - 36;
   const ry = h / 2 - 54;
   return Array.from({ length: n }, (_, i) => {
     const angle = Math.PI / 2 + (2 * Math.PI * i) / n;
@@ -102,7 +102,7 @@ function seatPoints(n: number, w: number, h: number): Point[] {
 const AVATAR = 46;
 const RING = 58;
 /** The avatar's centre, measured from the seat's own anchor point. */
-const AVATAR_LIFT = 22;
+const AVATAR_LIFT = 18;
 
 /** Something small that travels across the felt once: a dealt card or a coin. */
 function Flight({ from, to, delay = 0, duration = 420, children }: { from: Point; to: Point; delay?: number; duration?: number; children: ReactNode }) {
@@ -196,7 +196,8 @@ function TurnRing({ at, clock }: { at: Point | undefined; clock: TableClock | nu
   );
 }
 
-function SeatMark({ m, i, at, active, hue, gone }: { m: Match; i: number; at: Point; active: boolean; hue: string; gone: boolean }) {
+function SeatMark({ m, i, at, active, hue, gone, inward }: { m: Match; i: number; at: Point; active: boolean; hue: string; gone: boolean; inward: 1 | -1 }) {
+  const c = useThemeColors();
   const seat = m.seats[i];
   // Another player's cards stay face down until their bet turns them over.
   const open = i === 0 || (seat.last !== undefined && seat.last.type !== "skip");
@@ -204,11 +205,11 @@ function SeatMark({ m, i, at, active, hue, gone }: { m: Match; i: number; at: Po
     m.phase === "toss" ? (
       <Tile value={seat.toss} size="xs" tone={i === m.tossWinner ? "brass" : "ivory"} />
     ) : seat.hand && (m.phase === "turn" || m.phase === "result") ? (
-      <Animated.View key={`hand-${m.round}`} entering={FadeIn.delay(260 + i * 140).duration(160)} className="flex-row">
-        <View style={{ transform: [{ rotate: "-8deg" }] }}>
+      <Animated.View key={`hand-${m.round}`} entering={FadeIn.delay(260 + i * 140).duration(160)} style={{ flexDirection: "row" }}>
+        <View style={{ transform: [{ rotate: "-6deg" }] }}>
           <Tile value={open ? seat.hand[0] : undefined} size="xs" />
         </View>
-        <View style={{ marginLeft: -6, transform: [{ rotate: "8deg" }] }}>
+        <View style={{ marginLeft: -10, transform: [{ rotate: "6deg" }] }}>
           <Tile value={open ? seat.hand[1] : undefined} size="xs" />
         </View>
       </Animated.View>
@@ -217,21 +218,20 @@ function SeatMark({ m, i, at, active, hue, gone }: { m: Match; i: number; at: Po
     <View
       accessible
       accessibilityLabel={`${i === 0 ? "You" : seat.name}, ${gone ? "left the table" : `${seat.stack} coins`}${active ? ", playing now" : ""}`}
-      style={{ position: "absolute", left: at.x - 44, top: at.y - AVATAR_LIFT - AVATAR / 2, width: 88, opacity: gone ? 0.45 : 1 }}
+      style={{ position: "absolute", left: at.x - 38, top: at.y - AVATAR_LIFT - AVATAR / 2, width: 76, opacity: gone ? 0.45 : 1 }}
       className="items-center"
     >
       <View
-        style={{ width: AVATAR, height: AVATAR, borderRadius: AVATAR, ...(i === 0 ? { backgroundColor: hue } : {}) }}
-        className={cn("items-center justify-center", i === 0 ? "" : "bg-secondary")}
+        style={{ width: AVATAR, height: AVATAR, borderRadius: AVATAR, borderWidth: 2, borderColor: c.border, backgroundColor: i === 0 ? hue : c.secondary }}
+        className="items-center justify-center"
       >
         <RNText allowFontScaling={false} style={{ fontFamily: font.display, fontSize: 24, lineHeight: 28 }} className={i === 0 ? "text-background" : "text-foreground"}>
           {(seat.name[0] ?? "P").toUpperCase()}
         </RNText>
       </View>
-      <View style={{ marginTop: -14, minHeight: 33 }} className="items-center justify-end">
-        {cards}
-      </View>
-      <View className={cn("mt-[2px] items-center rounded-control px-[6px] py-[2px]", active ? "bg-primary" : "bg-background/85")}>
+      {/* The seat's two cards lie beside it, on the side nearer the middle of the table. */}
+      <View style={{ position: "absolute", top: (AVATAR - 33) / 2, ...(inward === 1 ? { left: 38 + AVATAR / 2 + 2 } : { right: 38 + AVATAR / 2 + 2 }) }}>{cards}</View>
+      <View className={cn("mt-[-4px] items-center rounded-control px-[6px] py-[1px]", active ? "bg-primary" : "bg-background")}>
         <Text numberOfLines={1} className={cn("text-[12px] font-semibold", active ? "text-primary-foreground" : "text-foreground")}>
           {i === 0 ? "You" : seat.name}
         </Text>
@@ -283,7 +283,7 @@ function Felt({
         {children}
       </View>
       {points.map((at, i) => (
-        <SeatMark key={i} m={m} i={i} at={at} active={i === active} hue={hue} gone={!!gone[i]} />
+        <SeatMark key={i} m={m} i={i} at={at} active={i === active} hue={hue} gone={!!gone[i]} inward={at.x > w / 2 + 4 ? -1 : 1} />
       ))}
       {w > 0 ? <TurnRing at={points[active]} clock={m.phase === "turn" ? clock : null} /> : undefined}
       {w > 0 && m.round >= 1 && (m.phase === "turn" || m.phase === "result") ? (
@@ -415,6 +415,8 @@ export function TableView({ m, hue, deadline, onAct, onLock, onTimeout, onDeal, 
   let controls: React.ReactNode;
   let rail: React.ReactNode;
 
+  const cardSize = wide ? "sm" : "md";
+  const cardBox = wide ? { width: 38, height: 53 } : { width: 56, height: 78 };
   const pot = (
     <View className="items-center">
       <Text className="text-[12px] text-muted-foreground">
@@ -422,7 +424,7 @@ export function TableView({ m, hue, deadline, onAct, onLock, onTimeout, onDeal, 
       </Text>
       <RollingNumber
         value={m.phase === "r6pick" ? m.r6!.finalPot : m.pot}
-        size={40}
+        size={wide ? 32 : 40}
         fontFamily={font.display}
         color={c.primary}
         accessibilityLabel={`Pot ${m.pot} coins`}
@@ -435,7 +437,7 @@ export function TableView({ m, hue, deadline, onAct, onLock, onTimeout, onDeal, 
     centre = (
       <View className="items-center gap-stack">
         {pot}
-        <Tile value={winner.toss} size="md" tone="brass" label={`Highest card, ${winner.toss}`} />
+        <Tile value={winner.toss} size={cardSize} tone="brass" label={`Highest card, ${winner.toss}`} />
       </View>
     );
     status = (
@@ -459,27 +461,27 @@ export function TableView({ m, hue, deadline, onAct, onLock, onTimeout, onDeal, 
       <View className="items-center gap-stack">
         {pot}
         <View className="flex-row items-center gap-stack">
-          <Tile key={`low-${turnKeyOf(m)}`} value={shown ? low : undefined} size="md" />
+          <Tile key={`low-${turnKeyOf(m)}`} value={shown ? low : undefined} size={cardSize} />
           {outcome?.drawn ? (
             <Animated.View key={`${turnKey}-${outcome.drawn}`} entering={ZoomIn.springify().dampingRatio(0.8).duration(400)}>
-              <Tile value={outcome.drawn} size="md" tone={outcome.won ? "brass" : "miss"} label={`Drawn ${outcome.drawn}`} />
+              <Tile value={outcome.drawn} size={cardSize} tone={outcome.won ? "brass" : "miss"} label={`Drawn ${outcome.drawn}`} />
             </Animated.View>
           ) : (
-            <View style={{ width: 56, height: 78 }}>
+            <View style={cardBox}>
               {[4, 2, 0].map((lift) => (
                 <View key={lift} style={{ position: "absolute", left: lift / 2, top: -lift }}>
-                  <Tile size="md" flip={false} label="The deck" />
+                  <Tile size={cardSize} flip={false} label="The deck" />
                 </View>
               ))}
             </View>
           )}
-          <Tile key={`high-${turnKeyOf(m)}`} value={shown ? high : undefined} size="md" />
+          <Tile key={`high-${turnKeyOf(m)}`} value={shown ? high : undefined} size={cardSize} />
         </View>
       </View>
     );
     rail = <Rail low={shown ? low : undefined} high={shown ? high : undefined} drawn={outcome?.drawn} />;
     status = outcome ? (
-      <Animated.View key={`out-${turnKey}`} entering={FadeInDown.duration(220)} className="items-center gap-inline">
+      <Animated.View key={`out-${turnKey}`} entering={FadeInDown.duration(220)} style={{ alignItems: "center", gap: space.inline }}>
         <Text className="text-center text-[17px] font-semibold">{describe(outcome, active === 0 ? "You" : seat.name)}</Text>
         {outcome.net !== 0 ? (
           <Coins amount={outcome.net} signed size={22} className={outcome.net > 0 ? "text-primary" : "text-destructive"} />
@@ -613,9 +615,9 @@ export function TableView({ m, hue, deadline, onAct, onLock, onTimeout, onDeal, 
       <View className="items-center gap-stack">
         {pot}
         <View className="flex-row items-end justify-center gap-stack">
-          <Tile value={mine.a} size="md" label={`Your close card, ${mine.a}`} />
-          <Tile size="md" label="Second close card, face down" />
-          <Tile size="md" label="Reserve card, face down" />
+          <Tile value={mine.a} size={cardSize} label={`Your close card, ${mine.a}`} />
+          <Tile size={cardSize} label="Second close card, face down" />
+          <Tile size={cardSize} label="Reserve card, face down" />
         </View>
       </View>
     );
@@ -669,7 +671,7 @@ export function TableView({ m, hue, deadline, onAct, onLock, onTimeout, onDeal, 
   } else {
     const net = you.stack - you.start;
     centre = (
-      <Animated.View entering={ZoomIn.springify().dampingRatio(0.8).duration(450)} className="items-center gap-inline">
+      <Animated.View entering={ZoomIn.springify().dampingRatio(0.8).duration(450)} style={{ alignItems: "center", gap: space.inline }}>
         <RNText style={{ fontFamily: font.display, fontSize: 15, letterSpacing: 3 }} className="text-primary">
           MATCH OVER
         </RNText>
@@ -742,7 +744,7 @@ export function TableView({ m, hue, deadline, onAct, onLock, onTimeout, onDeal, 
         {wide ? (
           // Turned sideways: the table on the left, the player's hand and buttons on the right.
           <View className="flex-row gap-inset">
-            <View className="flex-1">{felt(Math.max(300, win.height - 96))}</View>
+            <View className="flex-1">{felt(Math.max(320, win.height - 70))}</View>
             <View style={{ width: Math.min(380, win.width * 0.42), paddingTop: space.item }}>{panel}</View>
           </View>
         ) : (

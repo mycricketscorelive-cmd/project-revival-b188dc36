@@ -131,7 +131,7 @@ export default function Lobby() {
           paddingRight: insets.right,
         }}
       >
-        <View style={readable} className="flex-1 px-margin">
+        <View style={readable} className="px-margin">
           <View className="flex-row items-center gap-item">
             <Pressable
               accessibilityRole="button"
@@ -173,8 +173,8 @@ export default function Lobby() {
             </View>
           </View>
 
-          <View className={wide ? "mt-inset flex-1 flex-row items-center gap-group" : "flex-1"}>
-            <View style={{ height: wide ? 170 : 250 }} className={wide ? "flex-1 justify-center" : "mt-inset justify-end"}>
+          <View className={wide ? "mt-inset flex-row items-center gap-group" : ""}>
+            <View style={{ height: wide ? 170 : Math.max(250, win.height - 560) }} className={wide ? "flex-1 justify-center" : "mt-inset justify-end"}>
               <Image
                 source={require("../assets/pot.jpg")}
                 style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: 20 }}
@@ -187,8 +187,8 @@ export default function Lobby() {
                 colors={[`${c.background}00`, c.background]}
                 style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: wide ? 110 : 150 }}
               />
-              <Animated.View entering={FadeInDown.duration(380)} className="items-center">
-                <RNText style={{ fontFamily: font.display, fontSize: 60, lineHeight: 64, letterSpacing: 1 }} className="text-primary">
+              <Animated.View entering={FadeInDown.duration(380)} style={{ alignItems: "center" }}>
+                <RNText style={{ fontFamily: font.display, fontSize: 64, lineHeight: 70, letterSpacing: 2 }} className="text-foreground">
                   VAULT 40
                 </RNText>
               </Animated.View>

@@ -83,15 +83,25 @@ export default function Lobby() {
     }, [loadOnline, s.loaded]),
   );
 
-  // The Play button breathes, so the eye lands on it first.
+  // A glow breathes behind the Play button, so the eye lands on it first; the button itself stays still under the thumb.
   const pulse = useSharedValue(1);
   useEffect(() => {
     pulse.value = withRepeat(
-      withSequence(withTiming(1.035, { duration: 900, easing: Easing.inOut(Easing.quad) }), withTiming(1, { duration: 900, easing: Easing.inOut(Easing.quad) })),
+      withSequence(withTiming(1.06, { duration: 900, easing: Easing.inOut(Easing.quad) }), withTiming(1, { duration: 900, easing: Easing.inOut(Easing.quad) })),
       -1,
     );
   }, [pulse]);
-  const breathing = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
+  const breathing = useAnimatedStyle(() => ({
+    position: "absolute" as const,
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    borderRadius: 28,
+    backgroundColor: c.primary,
+    opacity: 0.55 - (pulse.value - 1) * 6,
+    transform: [{ scaleX: pulse.value }, { scaleY: 1 + (pulse.value - 1) * 3 }],
+  }));
 
   if (loading) return <View className="flex-1 bg-background" />;
   if (!session) return <Redirect href="/sign-in" />;
@@ -185,7 +195,8 @@ export default function Lobby() {
             </View>
 
             <View className={wide ? "flex-1 gap-stack" : "mt-inset gap-stack"}>
-              <Animated.View style={breathing}>
+              <View>
+                <Animated.View pointerEvents="none" style={breathing} />
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Play"
@@ -196,7 +207,7 @@ export default function Lobby() {
                     PLAY
                   </RNText>
                 </Pressable>
-              </Animated.View>
+              </View>
               {open ? (
                 <Pressable accessibilityRole="button" onPress={() => go("/table")} className="min-h-[44px] items-center justify-center active:opacity-60">
                   <Text className="text-[15px] font-semibold text-primary">Your seat is held. Back to the table</Text>

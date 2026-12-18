@@ -12,7 +12,7 @@ import { impact, success, tick } from "@/lib/haptics";
 import { addGreen, countHand, saveMatch, useStore } from "@/lib/store";
 import { avatarHues } from "@/lib/theme";
 
-const TURN_MS = 30000;
+const TURN_MS = 45000;
 const TIP = 5;
 
 /** The practice table: computer opponents, played and kept on this phone. */

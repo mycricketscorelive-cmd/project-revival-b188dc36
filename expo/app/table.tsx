@@ -45,7 +45,7 @@ export default function Table() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turnKey]);
 
-  if (!m) return <Redirect href="/" />;
+  if (!m) return <Redirect href="/practice" />;
 
   const play = (action: Action) => {
     const after = act(m, action);

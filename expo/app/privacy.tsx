@@ -13,7 +13,7 @@ const SECTIONS = [
   ],
   [
     "City tables",
-    "To play online you sign in. We keep your email address (or your Google account's email), your display name and seat colour, your online coin balance, and the matches you sat in.",
+    "You sign in to use the app. We keep your email address (or your Google account's email), your display name and seat colour, your online coin balance, and the matches you sat in.",
   ],
   [
     "What other players see",

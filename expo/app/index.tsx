@@ -1,33 +1,22 @@
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
-import { useFocusEffect, useRouter } from "expo-router";
+import { Redirect, useFocusEffect, useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text as RNText, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Coins } from "@/components/game/Coins";
-import { SegmentedControl, Stepper, useNow } from "@/components/native";
+import { useNow } from "@/components/native";
 import { Text } from "@/components/ui/Text";
-import { useToast } from "@/components/ui/Toast";
-import { ApiError, getMe, joinCity, listCities, updateMe, type GetMeOutput } from "@/lib/api.gen";
-import { CITIES, seatCost } from "@/lib/game/cities";
-import { createMatch, type Difficulty } from "@/lib/game/match";
-import { MAIN_ROUNDS, type Ruleset } from "@/lib/game/rules";
-import { impact, tick } from "@/lib/haptics";
+import { getMe, updateMe, type GetMeOutput } from "@/lib/api.gen";
+import { MAIN_ROUNDS } from "@/lib/game/rules";
+import { impact } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { isBackendAvailable } from "@/lib/lovable-api";
 import { nameProblem } from "@/lib/name";
 import { readyCount } from "@/lib/rewards";
-import {
-  BOT_NAMES,
-  BOT_STACK,
-  getState,
-  practiceMode,
-  saveMatch,
-  update,
-  useStore,
-} from "@/lib/store";
+import { getState, update, useStore } from "@/lib/store";
 import { useSession } from "@/lib/supabase-auth";
 import { symbolProps } from "@/lib/symbols";
 import { font, space, useThemeColors } from "@/lib/theme";
@@ -40,39 +29,20 @@ function when(at: number, now: number) {
   return `${Math.round(mins / 1440)} d ago`;
 }
 
-export default function Tables() {
+/** The lobby: the first screen after sign-in, where the player picks a mode. */
+export default function Lobby() {
   const insets = useSafeAreaInsets();
   const c = useThemeColors();
   const router = useRouter();
-  const toast = useToast();
   const s = useStore();
   const now = useNow("minute").getTime();
-
-  const mode = practiceMode(s.ruleset);
-  const open = s.match && s.match.phase !== "over" ? s.match : null;
-  const canSit = s.green >= mode.ante;
-  const ready = readyCount(s.rewards, now);
-
-  const sit = () => {
-    if (!open) {
-      if (!canSit || !s.loaded) return;
-      const players = [
-        { name: s.profile.name || "You", isBot: false, stack: s.green },
-        ...BOT_NAMES.slice(0, s.seats - 1).map((name) => ({ name, isBot: true, stack: BOT_STACK })),
-      ];
-      saveMatch(createMatch(mode, s.difficulty, players, Math.random));
-    }
-    impact();
-    router.push("/table");
-  };
-
-  const { session } = useSession();
+  const { session, loading } = useSession();
   const [me, setMe] = useState<GetMeOutput | null>(null);
-  const [seated, setSeated] = useState<Record<string, number>>({});
-  const [onlineFailed, setOnlineFailed] = useState(false);
-  const [joining, setJoining] = useState<string | null>(null);
   const signedIn = !!session;
   const backend = isBackendAvailable();
+
+  const open = s.match && s.match.phase !== "over" ? s.match : null;
+  const ready = readyCount(s.rewards, now);
 
   const loadOnline = useCallback(async () => {
     if (!signedIn || !backend) {
@@ -80,10 +50,8 @@ export default function Tables() {
       return;
     }
     try {
-      const [mine, list] = await Promise.all([getMe(), listCities()]);
+      const mine = await getMe();
       setMe(mine);
-      setSeated(Object.fromEntries(list.cities.map((city) => [city.id, city.players])));
-      setOnlineFailed(false);
       // A new account takes the name and seat colour already chosen on this phone.
       const local = getState().profile;
       // A seat colour the account already has (restored from an earlier home of the game) is never replaced.
@@ -95,7 +63,7 @@ export default function Tables() {
         update({ profile: { name: mine.name, avatar: mine.avatar } });
       }
     } catch {
-      setOnlineFailed(true);
+      // The city tables screen reports a server that cannot be reached; the lobby stays usable.
     }
   }, [signedIn, backend]);
 
@@ -106,39 +74,21 @@ export default function Tables() {
     }, [loadOnline]),
   );
 
-  const sitOnline = async (cityId: string) => {
-    if (joining) return;
-    if (!signedIn) {
-      router.push("/sign-in");
-      return;
-    }
-    setJoining(cityId);
-    try {
-      const { tableId } = await joinCity({ city: cityId });
-      impact();
-      router.push({ pathname: "/online", params: { id: tableId } });
-    } catch (e) {
-      toast.show({
-        message: e instanceof ApiError && e.status === 409 ? "You do not have enough online coins for a seat there." : "Could not reach the tables. Try again.",
-      });
-    } finally {
-      setJoining(null);
-    }
-  };
+  if (loading) return <View className="flex-1 bg-background" />;
+  if (!session) return <Redirect href="/sign-in" />;
 
-  const leave = () => {
-    const kept = s.match;
-    update({ match: null });
-    toast.show({ message: "Left the table", action: { label: "Undo", onPress: () => update({ match: kept }) } });
+  const go = (href: "/practice" | "/cities") => {
+    impact();
+    router.push(href);
   };
 
   return (
     <View className="flex-1 bg-background">
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + space.group }}>
-        <View style={{ height: insets.top + 372 }}>
+        <View style={{ height: insets.top + 300 }}>
           <Image
             source={require("../assets/pot.jpg")}
-            style={{ position: "absolute", left: 0, right: 0, top: insets.top + 40, height: 332 }}
+            style={{ position: "absolute", left: 0, right: 0, top: insets.top + 40, height: 260 }}
             contentFit="cover"
             contentPosition="top"
             transition={200}
@@ -156,7 +106,7 @@ export default function Tables() {
             <RNText style={{ fontFamily: font.display, fontSize: 22, letterSpacing: 2 }} className="text-primary">
               VAULT 40
             </RNText>
-            <Coins amount={s.green} size={22} />
+            <Text className="text-[15px] text-muted-foreground">{s.profile.name || me?.name || ""}</Text>
           </View>
           <View style={[StyleSheet.absoluteFill, { justifyContent: "flex-end" }]} pointerEvents="none">
             <View style={readable} className="px-margin">
@@ -164,77 +114,61 @@ export default function Tables() {
                 style={{ fontFamily: font.display, fontSize: 56, lineHeight: 62, letterSpacing: -0.5 }}
                 className="text-foreground"
               >
-                PRACTICE VAULT
+                LOBBY
               </RNText>
-              <Text className="text-[17px] text-muted-foreground">
-                {open
-                  ? open.phase === "r6pick"
-                    ? `Your showdown is waiting, ${open.pot + open.sidePot} in the pot`
-                    : `Your seat is held: round ${Math.max(1, open.round)} of ${MAIN_ROUNDS}, ${open.pot} in the pot`
-                  : `Ante ${mode.ante} Green Coins, pot cap ${mode.potCap.toLocaleString()}`}
-              </Text>
+              <Text className="text-[17px] text-muted-foreground">Choose how you want to play.</Text>
             </View>
           </View>
         </View>
 
-        <View style={readable} className="px-margin">
-          {open ? undefined : (
-            <View className="mt-inset gap-item">
-              <SegmentedControl<Ruleset>
-                options={[
-                  { label: "All conditions", value: "all" },
-                  { label: "Classic", value: "classic" },
-                ]}
-                value={s.ruleset}
-                onChange={(ruleset) => (tick(), update({ ruleset }))}
-              />
-              <SegmentedControl<Difficulty>
-                options={[
-                  { label: "Easy", value: "easy" },
-                  { label: "Medium", value: "medium" },
-                  { label: "Hard", value: "hard" },
-                ]}
-                value={s.difficulty}
-                onChange={(difficulty) => (tick(), update({ difficulty }))}
-              />
-              <Stepper
-                label="Seats"
-                detail={s.seats === 2 ? "You and 1 opponent" : `You and ${s.seats - 1} opponents`}
-                value={s.seats}
-                min={2}
-                max={10}
-                onChange={(seats) => update({ seats })}
-              />
+        <View style={readable} className="gap-item px-margin pt-inset">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Play with AI"
+            onPress={() => go("/practice")}
+            className="flex-row items-center gap-item rounded-card bg-primary p-inset active:opacity-80"
+          >
+            <View className="flex-1">
+              <RNText style={{ fontFamily: font.display, fontSize: 28, lineHeight: 34, letterSpacing: 0.5 }} className="text-primary-foreground">
+                PLAY WITH AI
+              </RNText>
+              <Text className="text-[15px] text-primary-foreground">
+                {open
+                  ? open.phase === "r6pick"
+                    ? "Your showdown is waiting"
+                    : `Your seat is held, round ${Math.max(1, open.round)} of ${MAIN_ROUNDS}`
+                  : "Computer opponents, easy to hard"}
+              </Text>
             </View>
-          )}
+            <Coins amount={s.green} size={17} className="text-primary-foreground" />
+          </Pressable>
 
           <Pressable
             accessibilityRole="button"
-            accessibilityState={{ disabled: !open && !canSit }}
-            onPress={sit}
-            className={`mt-inset min-h-[56px] flex-row items-center justify-center rounded-control bg-primary active:opacity-80 ${!open && !canSit ? "opacity-40" : ""}`}
+            accessibilityLabel="City tables"
+            onPress={() => go("/cities")}
+            className="flex-row items-center gap-item rounded-card bg-card p-inset active:opacity-80"
           >
-            <RNText style={{ fontFamily: font.display, fontSize: 22, letterSpacing: 1 }} className="text-primary-foreground">
-              {open ? "BACK TO THE TABLE" : `TAKE A SEAT · ${mode.ante}`}
-            </RNText>
+            <View className="flex-1">
+              <RNText style={{ fontFamily: font.display, fontSize: 28, lineHeight: 34, letterSpacing: 0.5 }} className="text-foreground">
+                CITY TABLES
+              </RNText>
+              <Text className="text-[15px] text-muted-foreground">
+                {me?.tableId ? "You have a seat waiting" : "Real players in Hyderabad, Mumbai and Delhi"}
+              </Text>
+            </View>
+            {me ? <Coins amount={me.coins} size={17} /> : undefined}
           </Pressable>
-          {open ? (
-            <Pressable accessibilityRole="button" onPress={leave} className="min-h-[44px] items-center justify-center active:opacity-60">
-              <Text className="text-[15px] text-muted-foreground">Leave this table</Text>
-            </Pressable>
-          ) : canSit ? undefined : (
-            <Text className="mt-stack text-[15px] text-muted-foreground">
-              A seat costs {mode.ante}. Your rewards below will get you back in.
-            </Text>
-          )}
+        </View>
 
+        <View style={readable} className="px-margin">
           <View className="mt-group">
             {(
               [
                 ["Rewards", ready > 0 ? `${ready} ready to claim` : "Hourly coins, chest, streak and spins", "/rewards"],
                 ["How payouts work", "", "/rules"],
                 ["Ask about the rules", "Any rule explained with an example", "/ask"],
-                [s.profile.name || "Your profile", "Name, seat colour and settings", "/profile"],
+                ["Your profile", "Name, seat colour and sign out", "/profile"],
               ] as const
             ).map(([label, detail, href], i) => (
               <Pressable
@@ -272,88 +206,7 @@ export default function Tables() {
               ))}
             </View>
           )}
-
-          <View className="mt-group flex-row items-center justify-between">
-            <Text className="text-[22px] font-bold">City tables</Text>
-            {me ? <Coins amount={me.coins} size={17} /> : undefined}
-          </View>
-          <Text className="mt-inline text-[15px] text-muted-foreground">
-            {!backend
-              ? "City tables are not available here."
-              : !signedIn
-                ? "Real players only. Sign in to take a seat."
-                : onlineFailed
-                  ? "The city tables could not be reached."
-                  : me?.tableId
-                    ? "You have a seat waiting for you."
-                    : "Real players only. A match starts when two are seated."}
-          </Text>
-          {backend && signedIn && onlineFailed ? (
-            <Pressable accessibilityRole="button" onPress={loadOnline} className="min-h-[44px] justify-center active:opacity-60">
-              <Text className="text-[15px] font-semibold text-primary">Try again</Text>
-            </Pressable>
-          ) : undefined}
-          {me?.tableId ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push({ pathname: "/online", params: { id: me.tableId ?? "" } })}
-              className="mt-item min-h-[52px] items-center justify-center rounded-control bg-primary/15 active:opacity-80"
-            >
-              <Text className="text-[17px] font-semibold text-primary">Back to your city table</Text>
-            </Pressable>
-          ) : undefined}
         </View>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          className="mt-item"
-          contentContainerStyle={{ paddingHorizontal: space.margin, gap: space.item }}
-        >
-          {CITIES.map((city) => {
-            const short = !!me && me.coins < seatCost(city);
-            const count = seated[city.id] ?? 0;
-            return (
-              <Pressable
-                key={city.id}
-                accessibilityRole="button"
-                accessibilityLabel={`${city.name}, ${city.kind}, ante ${city.ante}`}
-                accessibilityState={{ disabled: !backend || short, busy: joining === city.id }}
-                disabled={!backend || short || joining !== null}
-                onPress={() => sitOnline(city.id)}
-                className={`w-[168px] rounded-card bg-card p-inset active:opacity-80 ${!backend || short ? "opacity-50" : ""}`}
-              >
-                <RNText style={{ fontFamily: font.display, fontSize: 28, lineHeight: 34 }} className="text-foreground">
-                  {city.name.toUpperCase()}
-                </RNText>
-                <Text className="text-[13px] text-muted-foreground">{city.kind}</Text>
-                <Text className="mt-item text-[15px]">Ante {city.ante}</Text>
-                <Text className="text-[13px] text-muted-foreground">Pot cap {city.potCap.toLocaleString()}</Text>
-                <Text className={`mt-item text-[13px] ${count > 0 ? "text-primary" : "text-muted-foreground"}`}>
-                  {joining === city.id
-                    ? "Taking a seat"
-                    : short
-                      ? `Needs ${seatCost(city)} coins`
-                      : !signedIn
-                        ? "Sign in to sit"
-                        : count === 0
-                          ? "Nobody seated yet"
-                          : count === 1
-                            ? "1 player seated"
-                            : `${count} players seated`}
-                </Text>
-              </Pressable>
-            );
-          })}
-          <View className="w-[168px] rounded-card bg-card p-inset opacity-50">
-            <RNText style={{ fontFamily: font.display, fontSize: 28, lineHeight: 34 }} className="text-foreground">
-              CHENNAI
-            </RNText>
-            <Text className="text-[13px] text-muted-foreground">Friends, by invite</Text>
-            <Text className="mt-item text-[15px]">Host sets the ante</Text>
-            <Text className="text-[13px] text-muted-foreground">2 to 10 seats</Text>
-            <Text className="mt-item text-[13px] text-muted-foreground">Not open yet</Text>
-          </View>
-        </ScrollView>
       </ScrollView>
     </View>
   );

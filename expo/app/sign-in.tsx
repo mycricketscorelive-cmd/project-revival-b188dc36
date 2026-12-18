@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { readable } from "@/lib/layout";
 import { googleSignInAvailable, signInWithGoogle } from "@/lib/oauth";
+import { supabase } from "@/integrations/supabase/client";
 import { signIn, signUp, useSession } from "@/lib/supabase-auth";
 import { font, space } from "@/lib/theme";
 
@@ -22,12 +23,36 @@ export default function SignIn() {
   const [problem, setProblem] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
 
-  // Signed in: go back to where the player came from.
+  const [note, setNote] = useState<string | null>(null);
+
+  // Signed in: on to the lobby.
   useEffect(() => {
-    if (!session) return;
-    if (router.canGoBack()) router.back();
-    else router.replace("/");
+    if (session) router.replace("/");
   }, [session, router]);
+
+  // The verification step: the confirmation link opens in a browser, so the player comes back and continues here.
+  const confirmed = async () => {
+    setProblem(null);
+    setNote(null);
+    setBusy(true);
+    try {
+      await signIn(email.trim(), password);
+    } catch {
+      setProblem("That email is not confirmed yet. Open the link we sent, then try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const resend = async () => {
+    setProblem(null);
+    setNote(null);
+    setBusy(true);
+    const { error } = await supabase.auth.resend({ type: "signup", email: email.trim() });
+    setBusy(false);
+    if (error) setProblem("The email could not be sent again. Wait a minute and retry.");
+    else setNote("Sent again. Check your inbox and spam folder.");
+  };
 
   const google = async () => {
     setProblem(null);
@@ -62,7 +87,7 @@ export default function SignIn() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-      <Stack.Screen options={{ headerShown: true, title: "Sign in" }} />
+      <Stack.Screen options={{ headerShown: true, title: sent ? "Verify your email" : mode === "in" ? "Sign in" : "Create account", headerBackVisible: false, gestureEnabled: false }} />
       <ScrollView
         className="flex-1 bg-background"
         contentInsetAdjustmentBehavior="automatic"
@@ -70,24 +95,45 @@ export default function SignIn() {
         contentContainerStyle={[readable, { paddingHorizontal: space.margin, paddingBottom: insets.bottom + space.group }]}
       >
         <RNText style={{ fontFamily: font.display, fontSize: 34, lineHeight: 40 }} className="mt-inset text-foreground">
-          CITY TABLES
+          {sent ? "ONE MORE STEP" : "VAULT 40"}
         </RNText>
         <Text className="mt-stack text-[17px] text-muted-foreground">
-          Sign in to sit with real players. Practice play stays open without an account.
+          {sent
+            ? `We sent a link to ${email.trim()}. Open it to confirm your account, then come back here.`
+            : mode === "in"
+              ? "Sign in to reach the lobby."
+              : "Create an account to start with 1,000 coins."}
         </Text>
 
         {sent ? (
           <View className="mt-group gap-item">
-            <Text className="text-[17px] font-semibold">Check your email</Text>
-            <Text className="text-[15px] text-muted-foreground">
-              We sent a link to {email.trim()}. Open it to confirm your account, then sign in here.
-            </Text>
+            {problem ? <Text className="text-[15px] text-destructive">{problem}</Text> : undefined}
+            {note ? <Text className="text-[15px] text-muted-foreground">{note}</Text> : undefined}
             <Pressable
               accessibilityRole="button"
-              onPress={() => (setSent(false), setMode("in"))}
+              accessibilityState={{ disabled: busy }}
+              disabled={busy}
+              onPress={confirmed}
+              className={`min-h-[56px] items-center justify-center rounded-control bg-primary active:opacity-80 ${busy ? "opacity-50" : ""}`}
+            >
+              <RNText style={{ fontFamily: font.display, fontSize: 22, letterSpacing: 1 }} className="text-primary-foreground">
+                I HAVE CONFIRMED
+              </RNText>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              disabled={busy}
+              onPress={resend}
               className="min-h-[52px] items-center justify-center rounded-control bg-secondary active:opacity-80"
             >
-              <Text className="text-[17px] font-semibold">Back to sign in</Text>
+              <Text className="text-[17px] font-semibold">Send the email again</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => (setSent(false), setProblem(null), setNote(null), setMode("up"))}
+              className="min-h-[44px] items-center justify-center active:opacity-60"
+            >
+              <Text className="text-[15px] text-muted-foreground">Use a different email</Text>
             </Pressable>
           </View>
         ) : (

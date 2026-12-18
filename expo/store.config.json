@@ -1,0 +1,34 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "info": {
+      "en-US": {
+        "title": "Vault 40: Card Table Game",
+        "subtitle": "Play friends online, win coins",
+        "description": "Pull up a seat at the table. Vault 40 is a card game you can play with friends or at city tables, with a rules helper close by whenever a question comes up.\n\nPlay your way. Invite friends to a private match, let the host set the ante, and fill 2 to 10 seats. Prefer to meet new opponents? Join a city table and see how your last matches went.\n\nGet any rule explained. Ask the built-in rules helper about a rule and receive an explanation with an example, so nobody has to stop the game to argue.\n\nCollect rewards just for showing up. Earn Green Coins every hour, claim coins and an extra spin every 5 hours, build a daily streak, and pick up a weekly loyalty bonus.\n\nMake it yours. Choose a display name and a seat colour, and sign in with email or Google to keep your account across sessions. You can delete your account at any time from your profile.\n\nTake a seat and deal in.",
+        "keywords": [
+          "cards",
+          "multiplayer",
+          "poker",
+          "rules",
+          "spin",
+          "invite",
+          "tabletop",
+          "social",
+          "party",
+          "ante"
+        ],
+        "promoText": ""
+      }
+    }
+  },
+  "play": {
+    "info": {
+      "en-US": {
+        "title": "Vault 40: Card Table Game",
+        "shortDescription": "Card game with friends, city tables, a rules helper and daily coin rewards.",
+        "fullDescription": "Vault 40 is a card table game built for playing with friends. Start a private match by invitation, let the host set the ante, and fill anywhere from 2 to 10 seats. Looking for a bigger crowd? City tables let you join other players and review your last matches.\n\nNot sure about a rule? Ask the built-in rules helper. It explains any rule in plain language and gives an example, so the game keeps moving. You can type your own question or start from one of the suggested ones.\n\nRewards keep every visit worthwhile. Collect Green Coins every hour, claim coins plus an extra spin every 5 hours, keep your daily streak alive, and pick up a weekly loyalty bonus. A countdown shows when the next reward is ready.\n\nPersonalize your seat with a display name and a seat colour. Sign in with email, or use Google sign-in in the phone app, so your profile stays with you. If you ever want to leave, you can delete your account from the profile screen.\n\nKey features:\n- Private matches with friends by invite\n- Host-controlled ante\n- Tables for 2 to 10 players\n- City tables and a history of recent matches\n- A rules helper with worked examples\n- Hourly coins, spins, daily streaks and weekly loyalty rewards\n- Custom display name and seat colour\n\nPull up a chair, deal the cards, and enjoy a game night that fits in your pocket."
+      }
+    }
+  }
+}

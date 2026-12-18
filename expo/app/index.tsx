@@ -177,6 +177,8 @@ export default function Lobby() {
   return (
     <View className="flex-1 bg-background">
       <Image
+        // A new picture for each way of holding the phone; the key makes the swap happen at once on rotation.
+        key={wide ? "wide" : "tall"}
         source={wide ? require("../assets/hall-wide.jpg") : require("../assets/hall-tall.jpg")}
         style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}
         contentFit="cover"

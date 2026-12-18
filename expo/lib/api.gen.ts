@@ -6,6 +6,35 @@ export { ApiError } from "./lovable-api";
 
 setTokenProvider(getAccessToken);
 
+// An enum value in a response that this build was not generated with reaches screens as this literal.
+export const UNKNOWN_ENUM_VALUE = "__unknown__";
+
+interface EnumShape {
+  enum?: unknown[];
+  props?: Record<string, EnumShape>;
+  items?: EnumShape;
+  anyOf?: Record<string, EnumShape>;
+}
+
+function _knownEnums(value: unknown, shape: EnumShape): unknown {
+  if (shape.enum) return shape.enum.includes(value) ? value : UNKNOWN_ENUM_VALUE;
+  if (shape.anyOf) {
+    const branch = shape.anyOf[value === null ? "null" : Array.isArray(value) ? "array" : typeof value];
+    return branch ? _knownEnums(value, branch) : value;
+  }
+  if (Array.isArray(value)) {
+    const items = shape.items;
+    return items ? value.map((item) => _knownEnums(item, items)) : value;
+  }
+  if (value !== null && typeof value === "object" && shape.props) {
+    const record = value as Record<string, unknown>;
+    for (const [key, prop] of Object.entries(shape.props)) {
+      if (Object.prototype.hasOwnProperty.call(record, key)) record[key] = _knownEnums(record[key], prop);
+    }
+  }
+  return value;
+}
+
 export interface ActAtTableInput {
   id: string;
   action:
@@ -120,6 +149,18 @@ export function actAtTable(input: ActAtTableInput): Promise<ActAtTableOutput> {
   return api.post<ActAtTableOutput>(`/api/public/table-act`, input);
 }
 
+export interface AnswerFriendRequestInput {
+  playerId: string;
+  accept: boolean;
+}
+export interface AnswerFriendRequestOutput {
+  relation: "none" | "sent" | "received" | "friends" | "__unknown__";
+}
+/** Accepts or declines a friend request that was sent to the caller. */
+export function answerFriendRequest(input: AnswerFriendRequestInput): Promise<AnswerFriendRequestOutput> {
+  return api.post<AnswerFriendRequestOutput>(`/api/public/social-answer`, input).then((data) => _knownEnums(data, {"props":{"relation":{"enum":["none","sent","received","friends"]}}}) as AnswerFriendRequestOutput);
+}
+
 export interface AskRulesInput {
   question: string;
   /**
@@ -135,6 +176,15 @@ export interface AskRulesOutput {
 }
 export function askRules(input: AskRulesInput): Promise<AskRulesOutput> {
   return api.post<AskRulesOutput>(`/api/public/rules-ask`, input);
+}
+
+export interface CheckInOutput {
+  requests: number;
+  online: number;
+}
+/** Tells the server the caller's app is open, and returns what the lobby shows about their friends. */
+export function checkIn(): Promise<CheckInOutput> {
+  return api.post<CheckInOutput>(`/api/public/presence`);
 }
 
 export interface CreateFriendsTableInput {
@@ -160,6 +210,7 @@ export function deleteAccount(): Promise<DeleteAccountOutput> {
 
 export interface GetMeOutput {
   name: string;
+  playerId?: string;
   avatar: number;
   coins: number;
   tableId: string | null;
@@ -408,6 +459,46 @@ export function listCities(): Promise<ListCitiesOutput> {
   return api.get<ListCitiesOutput>(`/api/public/cities`);
 }
 
+export interface ListFriendsOutput {
+  friends: {
+    playerId: string;
+    name: string;
+    hue: number;
+    look: {
+      [k: string]: string | undefined;
+    } | null;
+    photo: string | null;
+    status: "online" | "waiting" | "playing" | "away" | "offline" | "__unknown__";
+    relation: "none" | "sent" | "received" | "friends" | "__unknown__";
+  }[];
+  received: {
+    playerId: string;
+    name: string;
+    hue: number;
+    look: {
+      [k: string]: string | undefined;
+    } | null;
+    photo: string | null;
+    status: "online" | "waiting" | "playing" | "away" | "offline" | "__unknown__";
+    relation: "none" | "sent" | "received" | "friends" | "__unknown__";
+  }[];
+  sent: {
+    playerId: string;
+    name: string;
+    hue: number;
+    look: {
+      [k: string]: string | undefined;
+    } | null;
+    photo: string | null;
+    status: "online" | "waiting" | "playing" | "away" | "offline" | "__unknown__";
+    relation: "none" | "sent" | "received" | "friends" | "__unknown__";
+  }[];
+}
+/** The caller's friends with their online status, the requests waiting for the caller and the ones they sent. */
+export function listFriends(): Promise<ListFriendsOutput> {
+  return api.get<ListFriendsOutput>(`/api/public/social`).then((data) => _knownEnums(data, {"props":{"friends":{"items":{"props":{"status":{"enum":["online","waiting","playing","away","offline"]},"relation":{"enum":["none","sent","received","friends"]}}}},"received":{"items":{"props":{"status":{"enum":["online","waiting","playing","away","offline"]},"relation":{"enum":["none","sent","received","friends"]}}}},"sent":{"items":{"props":{"status":{"enum":["online","waiting","playing","away","offline"]},"relation":{"enum":["none","sent","received","friends"]}}}}}}) as ListFriendsOutput);
+}
+
 export interface MakeAvatarArtInput {
   image: string;
   style: string;
@@ -527,6 +618,49 @@ export interface RemoveAvatarPhotoOutput {
 }
 export function removeAvatarPhoto(): Promise<RemoveAvatarPhotoOutput> {
   return api.delete<RemoveAvatarPhotoOutput>(`/api/public/avatar-photo`);
+}
+
+export interface RemoveFriendInput {
+  playerId: string;
+}
+export interface RemoveFriendOutput {
+  relation: "none" | "sent" | "received" | "friends" | "__unknown__";
+}
+/** Ends a friendship, or takes back a request the caller sent. */
+export function removeFriend(input: RemoveFriendInput): Promise<RemoveFriendOutput> {
+  return api.post<RemoveFriendOutput>(`/api/public/social-remove`, input).then((data) => _knownEnums(data, {"props":{"relation":{"enum":["none","sent","received","friends"]}}}) as RemoveFriendOutput);
+}
+
+export interface SearchPlayersInput {
+  q: string;
+}
+export interface SearchPlayersOutput {
+  players: {
+    playerId: string;
+    name: string;
+    hue: number;
+    look: {
+      [k: string]: string | undefined;
+    } | null;
+    photo: string | null;
+    status: "online" | "waiting" | "playing" | "away" | "offline" | "__unknown__";
+    relation: "none" | "sent" | "received" | "friends" | "__unknown__";
+  }[];
+}
+/** Finds players by Player ID, or by the start of their display name. */
+export function searchPlayers(input: SearchPlayersInput): Promise<SearchPlayersOutput> {
+  return api.get<SearchPlayersOutput>(`/api/public/social-search` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"players":{"items":{"props":{"status":{"enum":["online","waiting","playing","away","offline"]},"relation":{"enum":["none","sent","received","friends"]}}}}}}) as SearchPlayersOutput);
+}
+
+export interface SendFriendRequestInput {
+  playerId: string;
+}
+export interface SendFriendRequestOutput {
+  relation: "none" | "sent" | "received" | "friends" | "__unknown__";
+}
+/** Asks a player to be friends. Asking someone who already asked the caller makes them friends. */
+export function sendFriendRequest(input: SendFriendRequestInput): Promise<SendFriendRequestOutput> {
+  return api.post<SendFriendRequestOutput>(`/api/public/social-request`, input).then((data) => _knownEnums(data, {"props":{"relation":{"enum":["none","sent","received","friends"]}}}) as SendFriendRequestOutput);
 }
 
 export interface SetAvatarPhotoInput {

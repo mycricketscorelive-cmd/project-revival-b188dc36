@@ -16,6 +16,8 @@ import { figureFor } from "@/lib/figures";
 import { impact } from "@/lib/haptics";
 import { isBackendAvailable } from "@/lib/lovable-api";
 import { nameProblem } from "@/lib/name";
+import { useSocialCounts } from "@/lib/presence";
+import { showPlayerId } from "@/lib/game/social";
 import { earnedBadges, BADGES, levelFor, rankFor } from "@/lib/progress";
 import { readyCount, spinsLeft } from "@/lib/rewards";
 import { sound } from "@/lib/sound";
@@ -24,7 +26,7 @@ import { useSession } from "@/lib/supabase-auth";
 import { symbolProps } from "@/lib/symbols";
 import { font, useThemeColors } from "@/lib/theme";
 
-type Href = "/play" | "/spin" | "/rewards" | "/awards" | "/settings" | "/profile" | "/table" | "/avatar" | "/custom" | "/rules" | "/ask";
+type Href = "/friends" | "/play" | "/spin" | "/rewards" | "/awards" | "/settings" | "/profile" | "/table" | "/avatar" | "/custom" | "/rules" | "/ask";
 
 const MODE_NAMES = {
   ai: { title: "PLAY WITH AI", detail: "Computer opponents" },
@@ -34,7 +36,7 @@ const MODE_NAMES = {
 
 const TABS: { label: string; href: Href }[] = [
   { label: "AVATAR", href: "/avatar" },
-  { label: "FRIENDS", href: "/custom" },
+  { label: "FRIENDS", href: "/friends" },
   { label: "RULES", href: "/rules" },
   { label: "ASK", href: "/ask" },
 ];
@@ -71,6 +73,7 @@ export default function Lobby() {
   const s = useStore();
   const now = useNow("minute").getTime();
   const { session, loading } = useSession();
+  const social = useSocialCounts();
   const [me, setMe] = useState<GetMeOutput | null>(null);
   const [unreachable, setUnreachable] = useState(false);
   const signedIn = !!session;
@@ -100,8 +103,9 @@ export default function Lobby() {
         look: mine.look ?? local.look ?? null,
         photoUrl: mine.photoUrl ?? null,
         figureUrl: mine.figureUrl ?? null,
+        playerId: mine.playerId ?? local.playerId ?? null,
       };
-      if (JSON.stringify(next) !== JSON.stringify({ look: null, photoUrl: null, figureUrl: null, ...local })) update({ profile: next });
+      if (JSON.stringify(next) !== JSON.stringify({ look: null, photoUrl: null, figureUrl: null, playerId: null, ...local })) update({ profile: next });
     } catch {
       setUnreachable(true);
       // The table screens report a server that cannot be reached; the lobby stays usable.
@@ -226,6 +230,7 @@ export default function Lobby() {
               </RNText>
               <RNText maxFontSizeMultiplier={1.2} style={{ fontSize: 11, lineHeight: 13 }} className="text-primary">
                 {rankFor(lv.level)}
+                {s.profile.playerId ? ` · ID ${showPlayerId(s.profile.playerId)}` : ""}
               </RNText>
             </View>
           </View>
@@ -319,10 +324,29 @@ export default function Lobby() {
         <LinearGradient pointerEvents="none" colors={[`${c.shadow}00`, `${c.shadow}e6`]} style={{ position: "absolute", left: 0, right: 0, top: -28, bottom: 0 }} />
         <View style={{ borderTopColor: c.goldDeep, borderTopWidth: 1 }} className="flex-1 flex-row items-center bg-background/70">
           {TABS.map((tab) => (
-            <Pressable key={tab.label} accessibilityRole="button" accessibilityLabel={tab.label} onPress={() => go(tab.href)} className="min-h-[48px] flex-1 items-center justify-center active:opacity-60">
-              <RNText maxFontSizeMultiplier={1.2} style={{ fontFamily: font.displayBold, fontSize: wide ? 19 : 17, lineHeight: 22, letterSpacing: 1 }} className="text-foreground">
-                {tab.label}
-              </RNText>
+            <Pressable
+              key={tab.label}
+              accessibilityRole="button"
+              accessibilityLabel={tab.href === "/friends" ? `FRIENDS, ${social.online} online${social.requests > 0 ? `, ${social.requests} waiting for your answer` : ""}` : tab.label}
+              onPress={() => go(tab.href)}
+              className="min-h-[48px] flex-1 items-center justify-center active:opacity-60"
+            >
+              <View>
+                <RNText maxFontSizeMultiplier={1.2} style={{ fontFamily: font.displayBold, fontSize: wide ? 19 : 17, lineHeight: 22, letterSpacing: 1 }} className="text-foreground">
+                  {tab.label}
+                </RNText>
+                {/* Friends: a red count of requests to answer, otherwise a green count of friends online. */}
+                {tab.href === "/friends" && (social.requests > 0 || social.online > 0) ? (
+                  <View
+                    style={{ position: "absolute", right: -20, top: -8, minWidth: 18, height: 18, borderRadius: 18, backgroundColor: social.requests > 0 ? c.destructive : c.chip }}
+                    className="items-center justify-center px-[4px]"
+                  >
+                    <RNText allowFontScaling={false} style={{ fontFamily: font.displayBold, fontSize: 12, lineHeight: 15, color: social.requests > 0 ? c.destructiveForeground : c.foreground }}>
+                      {social.requests > 0 ? social.requests : social.online}
+                    </RNText>
+                  </View>
+                ) : undefined}
+              </View>
             </Pressable>
           ))}
           <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => go("/settings")} className="h-[48px] w-[56px] items-center justify-center active:opacity-60">

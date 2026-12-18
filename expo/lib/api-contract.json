@@ -614,6 +614,50 @@
       }
     },
     {
+      "name": "answerFriendRequest",
+      "method": "POST",
+      "path": "/api/public/social-answer",
+      "file": "src/routes/api/public/social-answer.ts",
+      "summary": "Accepts or declines a friend request that was sent to the caller.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "playerId": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "accept": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "playerId",
+          "accept"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "relation": {
+            "type": "string",
+            "enum": [
+              "none",
+              "sent",
+              "received",
+              "friends"
+            ]
+          }
+        },
+        "required": [
+          "relation"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "askRules",
       "method": "POST",
       "path": "/api/public/rules-ask",
@@ -667,6 +711,32 @@
         },
         "required": [
           "answer"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "checkIn",
+      "method": "POST",
+      "path": "/api/public/presence",
+      "file": "src/routes/api/public/presence.ts",
+      "summary": "Tells the server the caller's app is open, and returns what the lobby shows about their friends.",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "requests": {
+            "type": "number"
+          },
+          "online": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "requests",
+          "online"
         ],
         "additionalProperties": false
       }
@@ -756,6 +826,9 @@
         "type": "object",
         "properties": {
           "name": {
+            "type": "string"
+          },
+          "playerId": {
             "type": "string"
           },
           "avatar": {
@@ -2032,6 +2105,237 @@
       }
     },
     {
+      "name": "listFriends",
+      "method": "GET",
+      "path": "/api/public/social",
+      "file": "src/routes/api/public/social.ts",
+      "summary": "The caller's friends with their online status, the requests waiting for the caller and the ones they sent.",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "friends": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "playerId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "hue": {
+                  "type": "number"
+                },
+                "look": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "maxLength": 24
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "maxLength": 40
+                      }
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "photo": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "online",
+                    "waiting",
+                    "playing",
+                    "away",
+                    "offline"
+                  ]
+                },
+                "relation": {
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "sent",
+                    "received",
+                    "friends"
+                  ]
+                }
+              },
+              "required": [
+                "playerId",
+                "name",
+                "hue",
+                "look",
+                "photo",
+                "status",
+                "relation"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "received": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "playerId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "hue": {
+                  "type": "number"
+                },
+                "look": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "maxLength": 24
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "maxLength": 40
+                      }
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "photo": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "online",
+                    "waiting",
+                    "playing",
+                    "away",
+                    "offline"
+                  ]
+                },
+                "relation": {
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "sent",
+                    "received",
+                    "friends"
+                  ]
+                }
+              },
+              "required": [
+                "playerId",
+                "name",
+                "hue",
+                "look",
+                "photo",
+                "status",
+                "relation"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "sent": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "playerId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "hue": {
+                  "type": "number"
+                },
+                "look": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "maxLength": 24
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "maxLength": 40
+                      }
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "photo": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "online",
+                    "waiting",
+                    "playing",
+                    "away",
+                    "offline"
+                  ]
+                },
+                "relation": {
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "sent",
+                    "received",
+                    "friends"
+                  ]
+                }
+              },
+              "required": [
+                "playerId",
+                "name",
+                "hue",
+                "look",
+                "photo",
+                "status",
+                "relation"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "friends",
+          "received",
+          "sent"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "makeAvatarArt",
       "method": "POST",
       "path": "/api/public/avatar-art",
@@ -2645,6 +2949,187 @@
         },
         "required": [
           "removed"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "removeFriend",
+      "method": "POST",
+      "path": "/api/public/social-remove",
+      "file": "src/routes/api/public/social-remove.ts",
+      "summary": "Ends a friendship, or takes back a request the caller sent.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "playerId": {
+            "type": "string",
+            "maxLength": 20
+          }
+        },
+        "required": [
+          "playerId"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "relation": {
+            "type": "string",
+            "enum": [
+              "none",
+              "sent",
+              "received",
+              "friends"
+            ]
+          }
+        },
+        "required": [
+          "relation"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "searchPlayers",
+      "method": "GET",
+      "path": "/api/public/social-search",
+      "file": "src/routes/api/public/social-search.ts",
+      "summary": "Finds players by Player ID, or by the start of their display name.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "q"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "players": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "playerId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "hue": {
+                  "type": "number"
+                },
+                "look": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string",
+                        "maxLength": 24
+                      },
+                      "additionalProperties": {
+                        "type": "string",
+                        "maxLength": 40
+                      }
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "photo": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "online",
+                    "waiting",
+                    "playing",
+                    "away",
+                    "offline"
+                  ]
+                },
+                "relation": {
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "sent",
+                    "received",
+                    "friends"
+                  ]
+                }
+              },
+              "required": [
+                "playerId",
+                "name",
+                "hue",
+                "look",
+                "photo",
+                "status",
+                "relation"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "players"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sendFriendRequest",
+      "method": "POST",
+      "path": "/api/public/social-request",
+      "file": "src/routes/api/public/social-request.ts",
+      "summary": "Asks a player to be friends. Asking someone who already asked the caller makes them friends.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "playerId": {
+            "type": "string",
+            "maxLength": 20
+          }
+        },
+        "required": [
+          "playerId"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "relation": {
+            "type": "string",
+            "enum": [
+              "none",
+              "sent",
+              "received",
+              "friends"
+            ]
+          }
+        },
+        "required": [
+          "relation"
         ],
         "additionalProperties": false
       }
@@ -3282,18 +3767,26 @@
     "expo/lib/name.ts": "sha256:32b6ac1bbdfd02aeac32426b6f3e1da2fb5020b3332a902f3cb25019c99695db",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
+    "src/lib/api-schemas/social.ts": "sha256:509be7a897e44892181d9b9783b1913ed351e816b6d973a613f2267259f76dcb",
     "src/lib/api-schemas/table.ts": "sha256:78495e0ffd9ba498983329f7946caff11463d7cc2306ea4ae94ce7b4f209c103",
     "src/lib/faces.server.ts": "sha256:01ab4bb713f0fe0e67499d0a5a115a91d1556c9be433c6ad880876df21d776e0",
     "src/lib/online-tables.server.ts": "sha256:1e16648d8d40a535d44acadaacb6029f03586c91dd17ab91f8f585046bafe8be",
     "src/lib/rules-guide.server.ts": "sha256:5b5a819e1bbaac4c7aafd0fa3c28fed4d574cf07f4a4ee32a9fe564ef9577fb4",
+    "src/lib/social.server.ts": "sha256:1ce5dfb669548e6858f49c0b51c611c767dd284ed2441f4d3d32e3add0200098",
     "src/lib/supabase-auth-api.server.ts": "sha256:c86f204e028cd834405e3e73045f139f12f423650c89774eb2a4857ccac9904e",
     "src/routes/api/public/avatar-art.ts": "sha256:f895b4aca9aeabb5ea7e4b00262730521c6089ec9d2f95e013d6d8629a2a3d67",
     "src/routes/api/public/avatar-photo.ts": "sha256:432cee8994d96fd58acfb02a2b0b8c8cb69eac5d810ce5eedf7eb5e57f2be1f3",
     "src/routes/api/public/cities.ts": "sha256:4628df6e63f077726d5d28ba87be874d0d9894cfc3c04bc9c1af634efddc9fa7",
     "src/routes/api/public/friends-join.ts": "sha256:6f26fc6df7351b10760f138a1f04e51b75b56004d3fe060bda2b64b4fae73378",
     "src/routes/api/public/friends.ts": "sha256:18401a2d9eb5f7769b8f7a4e50b55420647e83da60772e795edf5637b6ee5183",
-    "src/routes/api/public/me.ts": "sha256:398bdf52de12b57955c43ec4ee496b7f3cd3f13fc4dc34fb290c8da2e314949f",
+    "src/routes/api/public/me.ts": "sha256:a02d772a97549be0c48c4600086100522dfa05f1e15ba4a014d7ba9167338b3b",
+    "src/routes/api/public/presence.ts": "sha256:dc8d1b7f0780536bfcdf00e28ba5fff32e7c890b82a9a00288ad964ba590062a",
     "src/routes/api/public/rules-ask.ts": "sha256:0a9b839f15bff47aae364854691b51ceeec5506e4a8c3c402401247f208db5aa",
+    "src/routes/api/public/social-answer.ts": "sha256:97388dcaa5c7d070c4dd1868557e632165ac271a6ed93f5b3cdb465d8b4f59f8",
+    "src/routes/api/public/social-remove.ts": "sha256:d0f3a42c984a0d019b0c98fb6cda38df1b4e886a73779036471b05d819f1edae",
+    "src/routes/api/public/social-request.ts": "sha256:eb6a3a89db1ee9e6e45b8164088c38629563f045ae20d3dfb1d4f6fa8634d807",
+    "src/routes/api/public/social-search.ts": "sha256:4cfca87274a708fd0d161df444388076a47e9740381fc34553185d31b5788b55",
+    "src/routes/api/public/social.ts": "sha256:e098bd9b74e3c1ef1b0e93346a9c7db62ebbb890c6cf9c208b564774e4214f63",
     "src/routes/api/public/table-act.ts": "sha256:50d11c2f6604e2c5b36c321a63cf0ad6a044653d0626f67ec8201fe57106d041",
     "src/routes/api/public/table-join.ts": "sha256:4125a5dbcebd436962a7bc317c538454b80b1dd07d20c44fee2ec25a3f12c3fb",
     "src/routes/api/public/table-leave.ts": "sha256:1fda13e07dabf44b834e7e1725752a07b270385045e0e5f950fffcf16cf81713",

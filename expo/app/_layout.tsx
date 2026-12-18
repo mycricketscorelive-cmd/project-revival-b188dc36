@@ -23,7 +23,9 @@ import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
 import { navigationThemes, useAppColorScheme } from "../lib/theme";
 import { ToastHost } from "../components/ui/Toast";
 import { supabase } from "../integrations/supabase/client";
+import { usePresence } from "../lib/presence";
 import { setOwner } from "../lib/store";
+import { useSession } from "../lib/supabase-auth";
 
 // Only Quick view has a document; the phone's type check has no DOM types.
 declare const document: {
@@ -58,6 +60,13 @@ export const unstable_settings = {
     return homeRoutes ? findHomeRoute(homeRoutes.keys()) : undefined;
   },
 };
+
+/** Lets friends see this player online for as long as the app is open and someone is signed in. */
+function Presence() {
+  const { session } = useSession();
+  usePresence(!!session);
+  return null;
+}
 
 export default function RootLayout() {
   const scheme = useAppColorScheme();
@@ -99,6 +108,7 @@ export default function RootLayout() {
                 <LovablePreviewTextSelection />
                 <ReduceMotionSync />
                 <OSBridge />
+                <Presence />
                 <StatusBar style="light" />
                 <ExpandHost>
                   <LovableApiGate>

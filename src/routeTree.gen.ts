@@ -16,7 +16,13 @@ import { Route as ApiPublicCitiesRouteImport } from './routes/api/public/cities'
 import { Route as ApiPublicFriendsRouteImport } from './routes/api/public/friends'
 import { Route as ApiPublicFriendsJoinRouteImport } from './routes/api/public/friends-join'
 import { Route as ApiPublicMeRouteImport } from './routes/api/public/me'
+import { Route as ApiPublicPresenceRouteImport } from './routes/api/public/presence'
 import { Route as ApiPublicRulesAskRouteImport } from './routes/api/public/rules-ask'
+import { Route as ApiPublicSocialRouteImport } from './routes/api/public/social'
+import { Route as ApiPublicSocialAnswerRouteImport } from './routes/api/public/social-answer'
+import { Route as ApiPublicSocialRemoveRouteImport } from './routes/api/public/social-remove'
+import { Route as ApiPublicSocialRequestRouteImport } from './routes/api/public/social-request'
+import { Route as ApiPublicSocialSearchRouteImport } from './routes/api/public/social-search'
 import { Route as ApiPublicTableRouteImport } from './routes/api/public/table'
 import { Route as ApiPublicTableActRouteImport } from './routes/api/public/table-act'
 import { Route as ApiPublicTableJoinRouteImport } from './routes/api/public/table-join'
@@ -60,9 +66,39 @@ const ApiPublicMeRoute = ApiPublicMeRouteImport.update({
   path: '/api/public/me',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicPresenceRoute = ApiPublicPresenceRouteImport.update({
+  id: '/api/public/presence',
+  path: '/api/public/presence',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicRulesAskRoute = ApiPublicRulesAskRouteImport.update({
   id: '/api/public/rules-ask',
   path: '/api/public/rules-ask',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicSocialRoute = ApiPublicSocialRouteImport.update({
+  id: '/api/public/social',
+  path: '/api/public/social',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicSocialAnswerRoute = ApiPublicSocialAnswerRouteImport.update({
+  id: '/api/public/social-answer',
+  path: '/api/public/social-answer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicSocialRemoveRoute = ApiPublicSocialRemoveRouteImport.update({
+  id: '/api/public/social-remove',
+  path: '/api/public/social-remove',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicSocialRequestRoute = ApiPublicSocialRequestRouteImport.update({
+  id: '/api/public/social-request',
+  path: '/api/public/social-request',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicSocialSearchRoute = ApiPublicSocialSearchRouteImport.update({
+  id: '/api/public/social-search',
+  path: '/api/public/social-search',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicTableRoute = ApiPublicTableRouteImport.update({
@@ -109,7 +145,13 @@ export interface FileRoutesByFullPath {
   '/api/public/friends': typeof ApiPublicFriendsRoute
   '/api/public/friends-join': typeof ApiPublicFriendsJoinRoute
   '/api/public/me': typeof ApiPublicMeRoute
+  '/api/public/presence': typeof ApiPublicPresenceRoute
   '/api/public/rules-ask': typeof ApiPublicRulesAskRoute
+  '/api/public/social': typeof ApiPublicSocialRoute
+  '/api/public/social-answer': typeof ApiPublicSocialAnswerRoute
+  '/api/public/social-remove': typeof ApiPublicSocialRemoveRoute
+  '/api/public/social-request': typeof ApiPublicSocialRequestRoute
+  '/api/public/social-search': typeof ApiPublicSocialSearchRoute
   '/api/public/table': typeof ApiPublicTableRoute
   '/api/public/table-act': typeof ApiPublicTableActRoute
   '/api/public/table-join': typeof ApiPublicTableJoinRoute
@@ -126,7 +168,13 @@ export interface FileRoutesByTo {
   '/api/public/friends': typeof ApiPublicFriendsRoute
   '/api/public/friends-join': typeof ApiPublicFriendsJoinRoute
   '/api/public/me': typeof ApiPublicMeRoute
+  '/api/public/presence': typeof ApiPublicPresenceRoute
   '/api/public/rules-ask': typeof ApiPublicRulesAskRoute
+  '/api/public/social': typeof ApiPublicSocialRoute
+  '/api/public/social-answer': typeof ApiPublicSocialAnswerRoute
+  '/api/public/social-remove': typeof ApiPublicSocialRemoveRoute
+  '/api/public/social-request': typeof ApiPublicSocialRequestRoute
+  '/api/public/social-search': typeof ApiPublicSocialSearchRoute
   '/api/public/table': typeof ApiPublicTableRoute
   '/api/public/table-act': typeof ApiPublicTableActRoute
   '/api/public/table-join': typeof ApiPublicTableJoinRoute
@@ -144,7 +192,13 @@ export interface FileRoutesById {
   '/api/public/friends': typeof ApiPublicFriendsRoute
   '/api/public/friends-join': typeof ApiPublicFriendsJoinRoute
   '/api/public/me': typeof ApiPublicMeRoute
+  '/api/public/presence': typeof ApiPublicPresenceRoute
   '/api/public/rules-ask': typeof ApiPublicRulesAskRoute
+  '/api/public/social': typeof ApiPublicSocialRoute
+  '/api/public/social-answer': typeof ApiPublicSocialAnswerRoute
+  '/api/public/social-remove': typeof ApiPublicSocialRemoveRoute
+  '/api/public/social-request': typeof ApiPublicSocialRequestRoute
+  '/api/public/social-search': typeof ApiPublicSocialSearchRoute
   '/api/public/table': typeof ApiPublicTableRoute
   '/api/public/table-act': typeof ApiPublicTableActRoute
   '/api/public/table-join': typeof ApiPublicTableJoinRoute
@@ -163,7 +217,13 @@ export interface FileRouteTypes {
     | '/api/public/friends'
     | '/api/public/friends-join'
     | '/api/public/me'
+    | '/api/public/presence'
     | '/api/public/rules-ask'
+    | '/api/public/social'
+    | '/api/public/social-answer'
+    | '/api/public/social-remove'
+    | '/api/public/social-request'
+    | '/api/public/social-search'
     | '/api/public/table'
     | '/api/public/table-act'
     | '/api/public/table-join'
@@ -180,7 +240,13 @@ export interface FileRouteTypes {
     | '/api/public/friends'
     | '/api/public/friends-join'
     | '/api/public/me'
+    | '/api/public/presence'
     | '/api/public/rules-ask'
+    | '/api/public/social'
+    | '/api/public/social-answer'
+    | '/api/public/social-remove'
+    | '/api/public/social-request'
+    | '/api/public/social-search'
     | '/api/public/table'
     | '/api/public/table-act'
     | '/api/public/table-join'
@@ -197,7 +263,13 @@ export interface FileRouteTypes {
     | '/api/public/friends'
     | '/api/public/friends-join'
     | '/api/public/me'
+    | '/api/public/presence'
     | '/api/public/rules-ask'
+    | '/api/public/social'
+    | '/api/public/social-answer'
+    | '/api/public/social-remove'
+    | '/api/public/social-request'
+    | '/api/public/social-search'
     | '/api/public/table'
     | '/api/public/table-act'
     | '/api/public/table-join'
@@ -215,7 +287,13 @@ export interface RootRouteChildren {
   ApiPublicFriendsRoute: typeof ApiPublicFriendsRoute
   ApiPublicFriendsJoinRoute: typeof ApiPublicFriendsJoinRoute
   ApiPublicMeRoute: typeof ApiPublicMeRoute
+  ApiPublicPresenceRoute: typeof ApiPublicPresenceRoute
   ApiPublicRulesAskRoute: typeof ApiPublicRulesAskRoute
+  ApiPublicSocialRoute: typeof ApiPublicSocialRoute
+  ApiPublicSocialAnswerRoute: typeof ApiPublicSocialAnswerRoute
+  ApiPublicSocialRemoveRoute: typeof ApiPublicSocialRemoveRoute
+  ApiPublicSocialRequestRoute: typeof ApiPublicSocialRequestRoute
+  ApiPublicSocialSearchRoute: typeof ApiPublicSocialSearchRoute
   ApiPublicTableRoute: typeof ApiPublicTableRoute
   ApiPublicTableActRoute: typeof ApiPublicTableActRoute
   ApiPublicTableJoinRoute: typeof ApiPublicTableJoinRoute
@@ -276,11 +354,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/presence': {
+      id: '/api/public/presence'
+      path: '/api/public/presence'
+      fullPath: '/api/public/presence'
+      preLoaderRoute: typeof ApiPublicPresenceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/rules-ask': {
       id: '/api/public/rules-ask'
       path: '/api/public/rules-ask'
       fullPath: '/api/public/rules-ask'
       preLoaderRoute: typeof ApiPublicRulesAskRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/social': {
+      id: '/api/public/social'
+      path: '/api/public/social'
+      fullPath: '/api/public/social'
+      preLoaderRoute: typeof ApiPublicSocialRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/social-answer': {
+      id: '/api/public/social-answer'
+      path: '/api/public/social-answer'
+      fullPath: '/api/public/social-answer'
+      preLoaderRoute: typeof ApiPublicSocialAnswerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/social-remove': {
+      id: '/api/public/social-remove'
+      path: '/api/public/social-remove'
+      fullPath: '/api/public/social-remove'
+      preLoaderRoute: typeof ApiPublicSocialRemoveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/social-request': {
+      id: '/api/public/social-request'
+      path: '/api/public/social-request'
+      fullPath: '/api/public/social-request'
+      preLoaderRoute: typeof ApiPublicSocialRequestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/social-search': {
+      id: '/api/public/social-search'
+      path: '/api/public/social-search'
+      fullPath: '/api/public/social-search'
+      preLoaderRoute: typeof ApiPublicSocialSearchRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/table': {
@@ -343,7 +463,13 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicFriendsRoute: ApiPublicFriendsRoute,
   ApiPublicFriendsJoinRoute: ApiPublicFriendsJoinRoute,
   ApiPublicMeRoute: ApiPublicMeRoute,
+  ApiPublicPresenceRoute: ApiPublicPresenceRoute,
   ApiPublicRulesAskRoute: ApiPublicRulesAskRoute,
+  ApiPublicSocialRoute: ApiPublicSocialRoute,
+  ApiPublicSocialAnswerRoute: ApiPublicSocialAnswerRoute,
+  ApiPublicSocialRemoveRoute: ApiPublicSocialRemoveRoute,
+  ApiPublicSocialRequestRoute: ApiPublicSocialRequestRoute,
+  ApiPublicSocialSearchRoute: ApiPublicSocialSearchRoute,
   ApiPublicTableRoute: ApiPublicTableRoute,
   ApiPublicTableActRoute: ApiPublicTableActRoute,
   ApiPublicTableJoinRoute: ApiPublicTableJoinRoute,

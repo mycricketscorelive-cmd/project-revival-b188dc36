@@ -20,7 +20,7 @@ export interface State {
   /** Green Coins: the practice currency. */
   green: number;
   rewards: R.Rewards;
-  profile: { name: string; avatar: number; look?: Record<string, string | undefined> | null; photoUrl?: string | null; figureUrl?: string | null };
+  profile: { name: string; avatar: number; look?: Record<string, string | undefined> | null; photoUrl?: string | null; figureUrl?: string | null; playerId?: string | null };
   /** The kind of table the player last chose; the lobby's Play button goes straight there. */
   lastMode: "ai" | "online" | "custom" | null;
   haptics: boolean;

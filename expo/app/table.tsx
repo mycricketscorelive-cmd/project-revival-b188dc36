@@ -10,7 +10,7 @@ import { act, createMatch, currentSeat, next, type R6Choice, resolveShowdown } f
 import type { Action } from "@/lib/game/rules";
 import { impact, success, tick } from "@/lib/haptics";
 import { addGreen, countHand, saveMatch, useStore } from "@/lib/store";
-import { avatarHues } from "@/lib/theme";
+import { seededLook } from "@/lib/avatar";
 
 const TURN_MS = 45000;
 const TIP = 5;
@@ -90,7 +90,10 @@ export default function Table() {
   return (
     <TableView
       m={m}
-      hue={avatarHues[s.profile.avatar]}
+      hue={s.profile.avatar}
+      faces={m.seats.map((seat, i) => (i === 0 ? { look: s.profile.look, photo: s.profile.photoUrl } : { look: seededLook(seat.name) }))}
+      coin="practice"
+      pace={s.fastBots ? { result: 1500, skip: 600 } : { result: 2400, skip: 1000 }}
       deadline={timer?.key === turnKey && (yourTurn || m.phase === "r6pick") ? timer.at : null}
       clock={timer?.key === turnKey ? { endsAt: timer.at.getTime(), total: TURN_MS } : null}
       hints={s.hints}

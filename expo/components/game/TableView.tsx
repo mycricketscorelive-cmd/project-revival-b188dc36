@@ -546,14 +546,17 @@ export function TableView({
   const cardBox = tight ? { width: 38, height: 53 } : { width: 56, height: 78 };
   const pot = (
     <View className="items-center">
-      <Text className="text-[12px] text-muted-foreground">
-        {m.phase === "r6pick" ? "FINAL POT" : m.sidePot > 0 ? `POT · ${m.sidePot} HELD` : "POT"}
-      </Text>
+      <View className="flex-row items-center gap-inline">
+        <CoinMark kind={coin} size={14} />
+        <Text className="text-[12px] text-foreground">
+          {m.phase === "r6pick" ? "FINAL POT" : m.sidePot > 0 ? `POT · ${m.sidePot} HELD` : "POT"}
+        </Text>
+      </View>
       <RollingNumber
         value={m.phase === "r6pick" ? m.r6!.finalPot : m.pot}
         size={wide ? 32 : 40}
         fontFamily={font.display}
-        color={c.primary}
+        color={c.goldLight}
         accessibilityLabel={`Pot ${m.pot} coins`}
       />
     </View>
@@ -670,51 +673,44 @@ export function TableView({
           </View>
         );
       } else {
+        const stepper = (label: string, icon: "minus" | "plus", to: number) => (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            onPress={() => set(to)}
+            className="h-[52px] w-[44px] items-center justify-center rounded-control bg-secondary active:opacity-70"
+          >
+            <SymbolView {...symbolProps(icon)} size={18} tintColor={c.foreground} />
+          </Pressable>
+        );
         controls = (
           <View className="gap-stack">
-            <View className="flex-row items-center gap-stack">
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Lower stake"
-                onPress={() => set(bet - fine)}
-                className="h-[44px] w-[44px] items-center justify-center rounded-full bg-secondary active:opacity-70"
-              >
-                <SymbolView {...symbolProps("minus")} size={18} tintColor={c.foreground} />
-              </Pressable>
-              <View accessible accessibilityLabel={`Your stake, ${bet}`} className="min-w-[76px] items-center">
-                <Coins amount={bet} size={24} />
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Raise stake"
-                onPress={() => set(bet + fine)}
-                className="h-[44px] w-[44px] items-center justify-center rounded-full bg-secondary active:opacity-70"
-              >
-                <SymbolView {...symbolProps("plus")} size={18} tintColor={c.foreground} />
-              </Pressable>
-              <View className="flex-1 flex-row justify-end gap-inline">
-                {POT_SHARES.map((share) => {
-                  const v = clamp(Math.round((m.pot * share) / 100), legal.minStake, legal.maxStake);
-                  return (
-                    <View key={share} accessible accessibilityLabel={`${share} percent of the pot`}>
-                      <Chip label={`${share}%`} selected={v === bet} onPress={() => set(v)} />
-                    </View>
-                  );
-                })}
-              </View>
-            </View>
-            <View className="flex-row gap-stack">
-              <BigButton label="SKIP" kind="quiet" className="flex-1" onPress={() => play({ type: "skip" })} />
+            <View className="flex-row gap-inline">
+              {POT_SHARES.map((share) => {
+                const v = clamp(Math.round((m.pot * share) / 100), legal.minStake, legal.maxStake);
+                return (
+                  <View key={share} className="flex-1" accessible accessibilityLabel={`${share} percent of the pot`}>
+                    <Chip label={`${share}%`} selected={v === bet} onPress={() => set(v)} />
+                  </View>
+                );
+              })}
               {legal.canRisk ? (
-                <BigButton label={`RISK ×${legal.riskMult}`} kind="tinted" className="flex-1" onPress={() => play({ type: "risk", stake: bet })} />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Risk ${bet} for ${legal.riskMult} times from the house; half comes back on a miss`}
+                  onPress={() => play({ type: "risk", stake: bet })}
+                  className="min-h-[44px] items-center justify-center rounded-control bg-primary/15 px-stack active:opacity-70"
+                >
+                  <Text className="text-[15px] font-semibold text-primary">RISK ×{legal.riskMult}</Text>
+                </Pressable>
               ) : undefined}
-              <BigButton label={`BET ${bet}`} className="flex-[1.4]" onPress={() => play({ type: "bet", stake: bet })} />
             </View>
-            {legal.canRisk ? (
-              <Text numberOfLines={1} className="text-[12px] text-muted-foreground">
-                Risk pays {legal.riskMult}× from the house; half comes back on a miss.
-              </Text>
-            ) : undefined}
+            <View className="flex-row gap-inline">
+              <BigButton label="SKIP" kind="quiet" className="flex-1" onPress={() => play({ type: "skip" })} />
+              {stepper("Lower stake", "minus", bet - fine)}
+              <BigButton label={`BET ${bet}`} className="flex-[1.5]" onPress={() => play({ type: "bet", stake: bet })} />
+              {stepper("Raise stake", "plus", bet + fine)}
+            </View>
           </View>
         );
       }

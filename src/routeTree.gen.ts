@@ -10,33 +10,154 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiPublicCitiesRouteImport } from './routes/api/public/cities'
+import { Route as ApiPublicMeRouteImport } from './routes/api/public/me'
+import { Route as ApiPublicRulesAskRouteImport } from './routes/api/public/rules-ask'
+import { Route as ApiPublicTableRouteImport } from './routes/api/public/table'
+import { Route as ApiPublicTableActRouteImport } from './routes/api/public/table-act'
+import { Route as ApiPublicTableJoinRouteImport } from './routes/api/public/table-join'
+import { Route as ApiPublicTableLeaveRouteImport } from './routes/api/public/table-leave'
+import { Route as ApiPublicTablePickRouteImport } from './routes/api/public/table-pick'
+import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCitiesRoute = ApiPublicCitiesRouteImport.update({
+  id: '/api/public/cities',
+  path: '/api/public/cities',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicMeRoute = ApiPublicMeRouteImport.update({
+  id: '/api/public/me',
+  path: '/api/public/me',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicRulesAskRoute = ApiPublicRulesAskRouteImport.update({
+  id: '/api/public/rules-ask',
+  path: '/api/public/rules-ask',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicTableRoute = ApiPublicTableRouteImport.update({
+  id: '/api/public/table',
+  path: '/api/public/table',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicTableActRoute = ApiPublicTableActRouteImport.update({
+  id: '/api/public/table-act',
+  path: '/api/public/table-act',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicTableJoinRoute = ApiPublicTableJoinRouteImport.update({
+  id: '/api/public/table-join',
+  path: '/api/public/table-join',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicTableLeaveRoute = ApiPublicTableLeaveRouteImport.update({
+  id: '/api/public/table-leave',
+  path: '/api/public/table-leave',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicTablePickRoute = ApiPublicTablePickRouteImport.update({
+  id: '/api/public/table-pick',
+  path: '/api/public/table-pick',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicVersionRoute = ApiPublicVersionRouteImport.update({
+  id: '/api/public/version',
+  path: '/api/public/version',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api/public/cities': typeof ApiPublicCitiesRoute
+  '/api/public/me': typeof ApiPublicMeRoute
+  '/api/public/rules-ask': typeof ApiPublicRulesAskRoute
+  '/api/public/table': typeof ApiPublicTableRoute
+  '/api/public/table-act': typeof ApiPublicTableActRoute
+  '/api/public/table-join': typeof ApiPublicTableJoinRoute
+  '/api/public/table-leave': typeof ApiPublicTableLeaveRoute
+  '/api/public/table-pick': typeof ApiPublicTablePickRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/public/cities': typeof ApiPublicCitiesRoute
+  '/api/public/me': typeof ApiPublicMeRoute
+  '/api/public/rules-ask': typeof ApiPublicRulesAskRoute
+  '/api/public/table': typeof ApiPublicTableRoute
+  '/api/public/table-act': typeof ApiPublicTableActRoute
+  '/api/public/table-join': typeof ApiPublicTableJoinRoute
+  '/api/public/table-leave': typeof ApiPublicTableLeaveRoute
+  '/api/public/table-pick': typeof ApiPublicTablePickRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api/public/cities': typeof ApiPublicCitiesRoute
+  '/api/public/me': typeof ApiPublicMeRoute
+  '/api/public/rules-ask': typeof ApiPublicRulesAskRoute
+  '/api/public/table': typeof ApiPublicTableRoute
+  '/api/public/table-act': typeof ApiPublicTableActRoute
+  '/api/public/table-join': typeof ApiPublicTableJoinRoute
+  '/api/public/table-leave': typeof ApiPublicTableLeaveRoute
+  '/api/public/table-pick': typeof ApiPublicTablePickRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/api/public/cities'
+    | '/api/public/me'
+    | '/api/public/rules-ask'
+    | '/api/public/table'
+    | '/api/public/table-act'
+    | '/api/public/table-join'
+    | '/api/public/table-leave'
+    | '/api/public/table-pick'
+    | '/api/public/version'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/api/public/cities'
+    | '/api/public/me'
+    | '/api/public/rules-ask'
+    | '/api/public/table'
+    | '/api/public/table-act'
+    | '/api/public/table-join'
+    | '/api/public/table-leave'
+    | '/api/public/table-pick'
+    | '/api/public/version'
+  id:
+    | '__root__'
+    | '/'
+    | '/api/public/cities'
+    | '/api/public/me'
+    | '/api/public/rules-ask'
+    | '/api/public/table'
+    | '/api/public/table-act'
+    | '/api/public/table-join'
+    | '/api/public/table-leave'
+    | '/api/public/table-pick'
+    | '/api/public/version'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiPublicCitiesRoute: typeof ApiPublicCitiesRoute
+  ApiPublicMeRoute: typeof ApiPublicMeRoute
+  ApiPublicRulesAskRoute: typeof ApiPublicRulesAskRoute
+  ApiPublicTableRoute: typeof ApiPublicTableRoute
+  ApiPublicTableActRoute: typeof ApiPublicTableActRoute
+  ApiPublicTableJoinRoute: typeof ApiPublicTableJoinRoute
+  ApiPublicTableLeaveRoute: typeof ApiPublicTableLeaveRoute
+  ApiPublicTablePickRoute: typeof ApiPublicTablePickRoute
+  ApiPublicVersionRoute: typeof ApiPublicVersionRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +169,83 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/cities': {
+      id: '/api/public/cities'
+      path: '/api/public/cities'
+      fullPath: '/api/public/cities'
+      preLoaderRoute: typeof ApiPublicCitiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/me': {
+      id: '/api/public/me'
+      path: '/api/public/me'
+      fullPath: '/api/public/me'
+      preLoaderRoute: typeof ApiPublicMeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/rules-ask': {
+      id: '/api/public/rules-ask'
+      path: '/api/public/rules-ask'
+      fullPath: '/api/public/rules-ask'
+      preLoaderRoute: typeof ApiPublicRulesAskRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/table': {
+      id: '/api/public/table'
+      path: '/api/public/table'
+      fullPath: '/api/public/table'
+      preLoaderRoute: typeof ApiPublicTableRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/table-act': {
+      id: '/api/public/table-act'
+      path: '/api/public/table-act'
+      fullPath: '/api/public/table-act'
+      preLoaderRoute: typeof ApiPublicTableActRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/table-join': {
+      id: '/api/public/table-join'
+      path: '/api/public/table-join'
+      fullPath: '/api/public/table-join'
+      preLoaderRoute: typeof ApiPublicTableJoinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/table-leave': {
+      id: '/api/public/table-leave'
+      path: '/api/public/table-leave'
+      fullPath: '/api/public/table-leave'
+      preLoaderRoute: typeof ApiPublicTableLeaveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/table-pick': {
+      id: '/api/public/table-pick'
+      path: '/api/public/table-pick'
+      fullPath: '/api/public/table-pick'
+      preLoaderRoute: typeof ApiPublicTablePickRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/version': {
+      id: '/api/public/version'
+      path: '/api/public/version'
+      fullPath: '/api/public/version'
+      preLoaderRoute: typeof ApiPublicVersionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiPublicCitiesRoute: ApiPublicCitiesRoute,
+  ApiPublicMeRoute: ApiPublicMeRoute,
+  ApiPublicRulesAskRoute: ApiPublicRulesAskRoute,
+  ApiPublicTableRoute: ApiPublicTableRoute,
+  ApiPublicTableActRoute: ApiPublicTableActRoute,
+  ApiPublicTableJoinRoute: ApiPublicTableJoinRoute,
+  ApiPublicTableLeaveRoute: ApiPublicTableLeaveRoute,
+  ApiPublicTablePickRoute: ApiPublicTablePickRoute,
+  ApiPublicVersionRoute: ApiPublicVersionRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

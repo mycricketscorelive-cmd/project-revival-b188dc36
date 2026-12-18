@@ -9,6 +9,8 @@ import { nameProblem } from "../../../../expo/lib/name";
 
 const Me = z.object({
   name: z.string(),
+  // The permanent number other players find this player by.
+  playerId: z.string().optional(),
   avatar: z.number(),
   // Online coins. They change only when the server settles a match.
   coins: z.number(),
@@ -35,7 +37,7 @@ export const Route = createFileRoute("/api/public/me")({
           const tableId = await currentSeat(userId);
           const { data: profile, error } = await supabase
             .from("profiles")
-            .select("name, avatar, coins, look, photo_path, figure_path, art_day, art_count")
+            .select("name, player_id, avatar, coins, look, photo_path, figure_path, art_day, art_count")
             .eq("id", userId)
             .maybeSingle();
           if (error) throw error;
@@ -43,6 +45,7 @@ export const Route = createFileRoute("/api/public/me")({
           const { artLeft, lookOf, photoUrl } = await import("@/lib/faces.server");
           return {
             name: profile.name,
+            playerId: profile.player_id ?? undefined,
             avatar: profile.avatar,
             coins: profile.coins,
             tableId,

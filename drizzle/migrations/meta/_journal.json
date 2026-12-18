@@ -1,5 +1,13 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797573853498,
+      "tag": "0000_vault40_online_tables_and_profiles",
+      "breakpoints": true
+    }
+  ]
 }

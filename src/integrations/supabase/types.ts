@@ -14,13 +14,165 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      migrated_profiles: {
+        Row: {
+          avatar: number
+          claimed_at: string | null
+          claimed_by: string | null
+          coins: number
+          email: string
+          name: string
+          original_user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          avatar?: number
+          claimed_at?: string | null
+          claimed_by?: string | null
+          coins?: number
+          email: string
+          name?: string
+          original_user_id?: string | null
+        }
+        Update: {
+          avatar?: number
+          claimed_at?: string | null
+          claimed_by?: string | null
+          coins?: number
+          email?: string
+          name?: string
+          original_user_id?: string | null
+        }
+        Relationships: []
+      }
+      online_table_players: {
+        Row: {
+          active: boolean
+          joined_at: string
+          seen_at: string
+          table_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          joined_at?: string
+          seen_at?: string
+          table_id: string
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          joined_at?: string
+          seen_at?: string
+          table_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "online_table_players_table_id_fkey"
+            columns: ["table_id"]
+            isOneToOne: false
+            referencedRelation: "online_tables"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      online_tables: {
+        Row: {
+          city: string
+          created_at: string
+          id: string
+          state: Json | null
+          status: string
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          city: string
+          created_at?: string
+          id?: string
+          state?: Json | null
+          status?: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          city?: string
+          created_at?: string
+          id?: string
+          state?: Json | null
+          status?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          avatar: number
+          coins: number
+          created_at: string
+          id: string
+          name: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          avatar?: number
+          coins?: number
+          created_at?: string
+          id: string
+          name?: string
+          updated_at?: string
+        }
+        Update: {
+          avatar?: number
+          coins?: number
+          created_at?: string
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      city_table_counts: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          city: string
+          players: number
+        }[]
+      }
+      claim_migrated_profile: {
+        Args: { p_email: string; p_user: string }
+        Returns: boolean
+      }
+      join_city_table: {
+        Args: {
+          p_city: string
+          p_max: number
+          p_stale_seconds: number
+          p_user: string
+        }
+        Returns: string
+      }
+      save_online_table: {
+        Args: {
+          p_deltas: Json
+          p_id: string
+          p_release: string[]
+          p_state: Json
+          p_status: string
+          p_version: number
+        }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never

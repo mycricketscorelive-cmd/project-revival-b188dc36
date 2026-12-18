@@ -15,7 +15,7 @@ import type { HeaderMenuItem } from "@/components/native/types";
 import { RollingNumber } from "@/components/ui/RollingNumber";
 import { Text } from "@/components/ui/Text";
 import { currentSeat, legalFor, type Match, type R6Choice } from "@/lib/game/match";
-import { type Action, bucketOdds, BUCKETS, MAIN_ROUNDS, type Outcome, roundClockwise, SPECIALS, squeezeStake } from "@/lib/game/rules";
+import { type Action, bucketOdds, BUCKETS, MAIN_ROUNDS, type Outcome, SPECIALS, squeezeStake } from "@/lib/game/rules";
 import { tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { sound } from "@/lib/sound";
@@ -128,7 +128,7 @@ function Flight({ from, to, delay = 0, duration = 420, children }: { from: Point
   );
 }
 
-function Chip() {
+function CoinChip() {
   const c = useThemeColors();
   return <View style={{ width: 16, height: 16, borderRadius: 16, marginLeft: -8, marginTop: -8, backgroundColor: c.chip, borderColor: c.foreground, borderWidth: 2 }} />;
 }
@@ -303,13 +303,13 @@ function Felt({
         <View key={`chips-${m.round}-${m.turn}`} style={StyleSheet.absoluteFill} pointerEvents="none">
           {[0, 1, 2].map((k) => (
             <Flight key={`in-${k}`} from={{ x: from.x, y: from.y - AVATAR_LIFT }} to={{ x: centre.x, y: centre.y - 50 }} delay={k * 80} duration={420}>
-              <Chip />
+              <CoinChip />
             </Flight>
           ))}
           {bet.won
             ? [0, 1, 2, 3, 4].map((k) => (
                 <Flight key={`out-${k}`} from={{ x: centre.x, y: centre.y - 50 }} to={{ x: from.x, y: from.y - AVATAR_LIFT }} delay={760 + k * 70} duration={480}>
-                  <Chip />
+                  <CoinChip />
                 </Flight>
               ))
             : undefined}

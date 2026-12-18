@@ -10,12 +10,13 @@ import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { actAtTable, ApiError, getTable, joinCity, leaveTable, pickAtTable } from "@/lib/api.gen";
 import { ALONE_ASK_MS, cityById, MIN_PLAYERS, seatCost } from "@/lib/game/cities";
+import { TIMING } from "@/lib/game/online";
 import type { R6Choice } from "@/lib/game/match";
 import type { Action } from "@/lib/game/rules";
 import { impact, success, tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { goneSeats, lockedPick, modeFor, type OnlineTable, toMatch } from "@/lib/online-view";
-import { useStore } from "@/lib/store";
+import { countCityMatch, countHand, useStore } from "@/lib/store";
 import { avatarHues, font, space, useThemeColors } from "@/lib/theme";
 
 const POLL_MS = 1000;
@@ -81,10 +82,17 @@ export default function OnlineTableScreen() {
     if (seenResult.current === key) return;
     seenResult.current = key;
     const o = game.result.outcome;
+    countHand(o);
     if (o.type === "skip") tick();
     else if (o.won) success();
     else impact();
   }, [game]);
+
+  // A match played to the finish counts towards the player's level, once.
+  const finished = table?.status === "over" && game ? game.seats[game.you] : null;
+  useEffect(() => {
+    if (id && finished) countCityMatch(id, finished.stack - finished.start);
+  }, [id, finished]);
 
   const waitingSince = table?.waiting?.since ?? null;
   useEffect(() => {
@@ -148,6 +156,8 @@ export default function OnlineTableScreen() {
           m={m}
           hue={avatarHues[s.profile.avatar]}
           deadline={deadline}
+          clock={game.deadlineAt !== null && game.phase === "turn" ? { endsAt: game.deadlineAt - skew.current, total: TIMING.turn } : null}
+          hints={s.hints}
           onAct={act}
           onLock={pick}
           onTimeout={refresh}

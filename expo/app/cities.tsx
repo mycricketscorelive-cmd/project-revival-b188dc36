@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { Pressable, ScrollView, Text as RNText, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Coins } from "@/components/game/Coins";
+import { CoinKindContext, Coins } from "@/components/game/Coins";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { ApiError, getMe, joinCity, listCities, type GetMeOutput } from "@/lib/api.gen";
@@ -81,6 +81,7 @@ export default function Cities() {
   };
 
   return (
+    <CoinKindContext.Provider value={ai ? "practice" : "real"}>
     <View className="flex-1 bg-background">
       <Stack.Screen options={{ headerShown: true, title: ai ? "Play with AI" : "Online", headerBackTitle: "Play" }} />
       <ScrollView
@@ -207,5 +208,6 @@ export default function Cities() {
         </View>
       </ScrollView>
     </View>
+    </CoinKindContext.Provider>
   );
 }

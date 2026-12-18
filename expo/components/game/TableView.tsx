@@ -1,14 +1,14 @@
 import { Stack } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { type ReactNode, useEffect, useState } from "react";
-import { LinearGradient } from "expo-linear-gradient";
 import { Pressable, ScrollView, StyleSheet, Text as RNText, useWindowDimensions, View } from "react-native";
-import Svg, { Circle } from "react-native-svg";
+import Svg, { Circle, Defs, Ellipse, LinearGradient as SvgLinear, RadialGradient, Stop } from "react-native-svg";
 import Animated, { Easing, FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming, ZoomIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Coins } from "@/components/game/Coins";
-import { Rail } from "@/components/game/Rail";
+import { Avatar, type FaceLike } from "@/components/game/Avatar";
+import { Bulbs, useBeat } from "@/components/game/Bulbs";
+import { type CoinKind, CoinKindContext, CoinMark, Coins } from "@/components/game/Coins";
 import { Tile } from "@/components/game/Tile";
 import { Countdown, HeaderActions } from "@/components/native";
 import type { HeaderMenuItem } from "@/components/native/types";
@@ -27,6 +27,9 @@ import { cn } from "@/lib/utils";
 const turnKeyOf = (m: Match) => `${m.round}-${m.turn}`;
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+
+/** The stake buttons: shares of the pot, in whole percentages. */
+const POT_SHARES = [10, 25, 50, 75, 100] as const;
 
 function describe(o: Outcome, who: string): string {
   if (o.type === "skip") return `${who} skipped`;
@@ -56,13 +59,14 @@ export function BigButton({
       accessibilityRole="button"
       onPress={onPress}
       className={cn(
-        "min-h-[56px] items-center justify-center rounded-control px-item active:opacity-80",
-        kind === "primary" ? "bg-primary" : kind === "tinted" ? "bg-primary/15" : "bg-secondary",
+        "min-h-[52px] items-center justify-center rounded-control px-item active:opacity-80",
+        kind === "primary" ? "border border-foreground/60 bg-primary" : kind === "tinted" ? "bg-primary/15" : "bg-secondary",
         className,
       )}
     >
       <RNText
-        style={{ fontFamily: font.display, fontSize: 22, letterSpacing: 1 }}
+        numberOfLines={1}
+        style={{ fontFamily: font.display, fontSize: 21, letterSpacing: 1 }}
         className={kind === "primary" ? "text-primary-foreground" : kind === "tinted" ? "text-primary" : "text-foreground"}
       >
         {label}
@@ -78,7 +82,7 @@ function Chip({ label, selected, onPress }: { label: string; selected?: boolean;
       accessibilityState={{ selected }}
       onPress={onPress}
       className={cn(
-        "min-h-[44px] min-w-[56px] items-center justify-center rounded-control px-item active:opacity-70",
+        "min-h-[44px] min-w-[44px] items-center justify-center rounded-control px-stack active:opacity-70",
         selected ? "bg-primary" : "bg-secondary",
       )}
     >
@@ -89,10 +93,10 @@ function Chip({ label, selected, onPress }: { label: string; selected?: boolean;
 
 type Point = { x: number; y: number };
 
-/** Where each seat sits around the felt, the player at the bottom and the rest in turn around the rail. */
+/** Where each seat sits around the table, the player nearest and the rest in turn around the rail. */
 function seatPoints(n: number, w: number, h: number): Point[] {
-  const rx = w / 2 - 36;
-  const ry = h / 2 - 54;
+  const rx = w / 2 - 38;
+  const ry = h / 2 - 62;
   // Walk the oval in small steps so the seats are the same distance apart along the rail, whatever its shape.
   const steps = 360;
   const walk: (Point & { run: number })[] = [];
@@ -111,10 +115,11 @@ function seatPoints(n: number, w: number, h: number): Point[] {
   });
 }
 
-const AVATAR = 46;
-const RING = 58;
+const AVATAR = 52;
 /** The avatar's centre, measured from the seat's own anchor point. */
 const AVATAR_LIFT = 18;
+/** Seats across the table are drawn smaller than the ones near the player, as they would look from the player's chair. */
+const depth = (y: number, h: number) => 0.8 + 0.3 * clamp(y / Math.max(1, h), 0, 1);
 
 /** Something small that travels across the felt once: a dealt card or a coin. */
 function Flight({ from, to, delay = 0, duration = 420, children }: { from: Point; to: Point; delay?: number; duration?: number; children: ReactNode }) {
@@ -140,13 +145,16 @@ function Flight({ from, to, delay = 0, duration = 420, children }: { from: Point
   );
 }
 
-function CoinChip() {
-  const c = useThemeColors();
-  return <View style={{ width: 16, height: 16, borderRadius: 16, marginLeft: -8, marginTop: -8, backgroundColor: c.chip, borderColor: c.foreground, borderWidth: 2 }} />;
+function FlyingCoin({ kind }: { kind: CoinKind }) {
+  return (
+    <View style={{ marginLeft: -9, marginTop: -9 }}>
+      <CoinMark kind={kind} size={18} />
+    </View>
+  );
 }
 
-/** The time a seat has left, drawn as a ring that empties around the player whose turn it is. */
-function TimerRing({ endsAt, total }: { endsAt: number; total: number }) {
+/** The time a seat has left: a ring that empties around the player whose turn it is, with the seconds beside it. */
+function TimerRing({ endsAt, total, size }: { endsAt: number; total: number; size: number }) {
   const c = useThemeColors();
   const [left, setLeft] = useState(() => Math.max(0, endsAt - Date.now()));
   useEffect(() => {
@@ -154,30 +162,41 @@ function TimerRing({ endsAt, total }: { endsAt: number; total: number }) {
     const t = setInterval(() => setLeft(Math.max(0, endsAt - Date.now())), 100);
     return () => clearInterval(t);
   }, [endsAt]);
-  const r = (RING - 6) / 2;
+  const r = (size - 6) / 2;
   const round = 2 * Math.PI * r;
   const share = Math.min(1, left / total);
+  const low = share < 0.25;
   return (
-    <Svg width={RING} height={RING} accessible={false}>
-      <Circle cx={RING / 2} cy={RING / 2} r={r} stroke={c.border} strokeWidth={4} fill="none" />
-      <Circle
-        cx={RING / 2}
-        cy={RING / 2}
-        r={r}
-        stroke={share < 0.25 ? c.destructive : c.primary}
-        strokeWidth={4}
-        strokeLinecap="round"
-        fill="none"
-        strokeDasharray={`${round} ${round}`}
-        strokeDashoffset={round * (1 - share)}
-        transform={`rotate(-90 ${RING / 2} ${RING / 2})`}
-      />
-    </Svg>
+    <View style={{ width: size, height: size }}>
+      <Svg width={size} height={size} accessible={false}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={c.railDeep} strokeWidth={5} fill="none" />
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          stroke={low ? c.destructive : c.goldLight}
+          strokeWidth={5}
+          strokeLinecap="round"
+          fill="none"
+          strokeDasharray={`${round} ${round}`}
+          strokeDashoffset={round * (1 - share)}
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+        />
+      </Svg>
+      <View
+        style={{ position: "absolute", right: -10, top: -8, minWidth: 26, height: 22, borderRadius: 11, backgroundColor: low ? c.destructive : c.primary }}
+        className="items-center justify-center px-[4px]"
+      >
+        <RNText allowFontScaling={false} style={{ fontFamily: font.displayBold, fontSize: 14, lineHeight: 17, fontVariant: ["tabular-nums"], color: low ? c.destructiveForeground : c.primaryForeground }}>
+          {Math.ceil(left / 1000)}
+        </RNText>
+      </View>
+    </View>
   );
 }
 
-/** The brass ring that travels from seat to seat as the turn passes. */
-function TurnRing({ at, clock }: { at: Point | undefined; clock: TableClock | null }) {
+/** The lit ring that travels from seat to seat as the turn passes. */
+function TurnRing({ at, size, clock }: { at: Point | undefined; size: number; clock: TableClock | null }) {
   const c = useThemeColors();
   const x = useSharedValue(at?.x ?? 0);
   const y = useSharedValue(at?.y ?? 0);
@@ -192,25 +211,25 @@ function TurnRing({ at, clock }: { at: Point | undefined; clock: TableClock | nu
     position: "absolute" as const,
     left: 0,
     top: 0,
-    width: RING,
-    height: RING,
+    width: size,
+    height: size,
     opacity: shown.value,
-    transform: [{ translateX: x.value - RING / 2 }, { translateY: y.value - AVATAR_LIFT - RING / 2 }],
+    transform: [{ translateX: x.value - size / 2 }, { translateY: y.value - AVATAR_LIFT - size / 2 }],
   }));
   return (
     <Animated.View pointerEvents="none" style={style}>
       {clock ? (
-        <TimerRing endsAt={clock.endsAt} total={clock.total} />
+        <TimerRing endsAt={clock.endsAt} total={clock.total} size={size} />
       ) : (
-        <View style={{ width: RING, height: RING, borderRadius: RING, borderWidth: 4, borderColor: c.primary }} />
+        <View style={{ width: size, height: size, borderRadius: size, borderWidth: 4, borderColor: c.goldLight }} />
       )}
     </Animated.View>
   );
 }
 
-function SeatMark({ m, i, at, active, hue, gone, inward }: { m: Match; i: number; at: Point; active: boolean; hue: string; gone: boolean; inward: 1 | -1 }) {
-  const c = useThemeColors();
+function SeatMark({ m, i, at, scale, active, hue, face, gone, inward }: { m: Match; i: number; at: Point; scale: number; active: boolean; hue: number; face: FaceLike | undefined; gone: boolean; inward: 1 | -1 }) {
   const seat = m.seats[i];
+  const size = Math.round(AVATAR * scale);
   // Another player's cards stay face down until their bet turns them over.
   const open = i === 0 || (seat.last !== undefined && seat.last.type !== "skip");
   const cards =
@@ -230,20 +249,13 @@ function SeatMark({ m, i, at, active, hue, gone, inward }: { m: Match; i: number
     <View
       accessible
       accessibilityLabel={`${i === 0 ? "You" : seat.name}, ${gone ? "left the table" : `${seat.stack} coins`}${active ? ", playing now" : ""}`}
-      style={{ position: "absolute", left: at.x - 38, top: at.y - AVATAR_LIFT - AVATAR / 2, width: 76, opacity: gone ? 0.45 : 1 }}
+      style={{ position: "absolute", left: at.x - 42, top: at.y - AVATAR_LIFT - size / 2, width: 84, opacity: gone ? 0.45 : 1 }}
       className="items-center"
     >
-      <View
-        style={{ width: AVATAR, height: AVATAR, borderRadius: AVATAR, borderWidth: 2, borderColor: c.border, backgroundColor: i === 0 ? hue : c.secondary }}
-        className="items-center justify-center"
-      >
-        <RNText allowFontScaling={false} style={{ fontFamily: font.display, fontSize: 24, lineHeight: 28 }} className={i === 0 ? "text-background" : "text-foreground"}>
-          {(seat.name[0] ?? "P").toUpperCase()}
-        </RNText>
-      </View>
+      <Avatar name={seat.name} look={face?.look} photo={face?.photo} hue={i === 0 ? hue : (i + 2) % 6} size={size} lit={active} />
       {/* The seat's two cards lie beside it, on the side nearer the middle of the table. */}
-      <View style={{ position: "absolute", top: (AVATAR - 33) / 2, ...(inward === 1 ? { left: 38 + AVATAR / 2 + 2 } : { right: 38 + AVATAR / 2 + 2 }) }}>{cards}</View>
-      <View className={cn("mt-[-4px] items-center rounded-control px-[6px] py-[1px]", active ? "bg-primary" : "bg-background")}>
+      <View style={{ position: "absolute", top: (size - 33) / 2, ...(inward === 1 ? { left: 42 + size / 2 + 2 } : { right: 42 + size / 2 + 2 }) }}>{cards}</View>
+      <View className={cn("mt-[5px] items-center rounded-control px-[6px] py-[1px]", active ? "bg-primary" : "bg-background/90")}>
         <Text numberOfLines={1} className={cn("text-[12px] font-semibold", active ? "text-primary-foreground" : "text-foreground")}>
           {i === 0 ? "You" : seat.name}
         </Text>
@@ -257,47 +269,96 @@ function SeatMark({ m, i, at, active, hue, gone, inward }: { m: Match; i: number
   );
 }
 
-/** The oval table: a wooden rail around green felt, seats on the rail, the pot and the cards in play in the middle. */
+/** The table as it looks from the player's chair: a lit felt oval in a thick wooden rail, standing off the floor. */
+function TableArt({ w, h }: { w: number; h: number }) {
+  const c = useThemeColors();
+  const cx = w / 2;
+  const cy = h / 2;
+  const rx = w / 2 - 18;
+  const ry = h / 2 - 42;
+  return (
+    <Svg width={w} height={h} style={{ position: "absolute", left: 0, top: 0 }} accessible={false}>
+      <Defs>
+        <RadialGradient id="felt" cx="50%" cy="40%" r="62%">
+          <Stop offset="0" stopColor={c.feltLight} />
+          <Stop offset="0.6" stopColor={c.felt} />
+          <Stop offset="1" stopColor={c.feltDeep} />
+        </RadialGradient>
+        <SvgLinear id="wood" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={c.railLight} />
+          <Stop offset="0.5" stopColor={c.rail} />
+          <Stop offset="1" stopColor={c.railDeep} />
+        </SvgLinear>
+        <RadialGradient id="spot" cx="50%" cy="50%" r="50%">
+          <Stop offset="0" stopColor={c.spot} stopOpacity={0.22} />
+          <Stop offset="1" stopColor={c.spot} stopOpacity={0} />
+        </RadialGradient>
+      </Defs>
+      {/* The floor shadow and the side of the table give it its height. */}
+      <Ellipse cx={cx} cy={cy + 30} rx={rx - 4} ry={ry - 2} fill={c.shadow} opacity={0.5} />
+      <Ellipse cx={cx} cy={cy + 14} rx={rx} ry={ry} fill={c.railDeep} />
+      <Ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill="url(#wood)" />
+      <Ellipse cx={cx} cy={cy} rx={rx - 12} ry={ry - 12} fill={c.goldDeep} />
+      <Ellipse cx={cx} cy={cy} rx={rx - 14} ry={ry - 14} fill="url(#felt)" />
+      <Ellipse cx={cx} cy={cy} rx={rx - 34} ry={ry - 34} fill="none" stroke={c.foreground} strokeOpacity={0.14} strokeWidth={1.5} />
+      <Ellipse cx={cx} cy={cy - ry * 0.18} rx={rx * 0.7} ry={ry * 0.55} fill="url(#spot)" />
+    </Svg>
+  );
+}
+
+/** The table with its seats, the pot and the cards in play in the middle, and everything that moves across it. */
 function Felt({
   m,
   height,
   active,
   hue,
+  faces,
   gone,
   clock,
+  coin,
   children,
 }: {
   m: Match;
   height: number;
   active: number;
-  hue: string;
+  hue: number;
+  faces: (FaceLike | undefined)[];
   gone: boolean[];
   clock: TableClock | null;
+  coin: CoinKind;
   children: ReactNode;
 }) {
-  const c = useThemeColors();
   const [w, setW] = useState(0);
+  const beat = useBeat(700);
   const points = w > 0 ? seatPoints(m.seats.length, w, height) : [];
   const centre = { x: w / 2, y: height / 2 };
   const outcome = m.phase === "result" ? m.result?.outcome : undefined;
   const bet = outcome && outcome.type !== "skip" ? outcome : undefined;
   const from = points[active];
+  const big = !!bet && bet.won && (bet.specials.length > 0 || active === 0);
   return (
     <View style={{ height }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-      <View
-        style={{ position: "absolute", left: 22, right: 22, top: 26, bottom: 30, borderRadius: 999, backgroundColor: c.railDeep, padding: 4 }}
-      >
-        <View style={{ flex: 1, borderRadius: 999, backgroundColor: c.rail, padding: 9 }}>
-          <LinearGradient colors={[c.felt, c.feltDeep]} style={{ flex: 1, borderRadius: 999, borderWidth: 1, borderColor: c.railDeep }} />
-        </View>
-      </View>
-      <View style={StyleSheet.absoluteFill} className="items-center justify-center" pointerEvents="box-none">
+      {w > 0 ? <TableArt w={w} h={height} /> : undefined}
+      {w > 0 ? <Bulbs width={w} height={height} rx={w / 2 - 24} ry={height / 2 - 48} count={Math.round((w + height) / 26)} beat={beat} size={2.6} /> : undefined}
+      {/* On a short, wide table the pot and cards sit above the middle, clear of the player's own seat. */}
+      <View style={[StyleSheet.absoluteFill, { paddingBottom: height < 380 ? 40 : 24 }]} className="items-center justify-center" pointerEvents="box-none">
         {children}
       </View>
       {points.map((at, i) => (
-        <SeatMark key={i} m={m} i={i} at={at} active={i === active} hue={hue} gone={!!gone[i]} inward={at.x > w / 2 + 4 ? -1 : 1} />
+        <SeatMark
+          key={i}
+          m={m}
+          i={i}
+          at={at}
+          scale={depth(at.y, height)}
+          active={i === active}
+          hue={hue}
+          face={faces[i]}
+          gone={!!gone[i]}
+          inward={at.x > w / 2 + 4 ? -1 : 1}
+        />
       ))}
-      {w > 0 ? <TurnRing at={points[active]} clock={m.phase === "turn" ? clock : null} /> : undefined}
+      {w > 0 ? <TurnRing at={from} size={Math.round(AVATAR * (from ? depth(from.y, height) : 1)) + 12} clock={m.phase === "turn" ? clock : null} /> : undefined}
       {w > 0 && m.round >= 1 && (m.phase === "turn" || m.phase === "result") ? (
         <View key={`deal-${m.round}`} style={StyleSheet.absoluteFill} pointerEvents="none">
           {points.flatMap((at, i) =>
@@ -315,18 +376,49 @@ function Felt({
         <View key={`chips-${m.round}-${m.turn}`} style={StyleSheet.absoluteFill} pointerEvents="none">
           {[0, 1, 2].map((k) => (
             <Flight key={`in-${k}`} from={{ x: from.x, y: from.y - AVATAR_LIFT }} to={{ x: centre.x, y: centre.y - 50 }} delay={k * 80} duration={420}>
-              <CoinChip />
+              <FlyingCoin kind={coin} />
             </Flight>
           ))}
           {bet.won
-            ? [0, 1, 2, 3, 4].map((k) => (
-                <Flight key={`out-${k}`} from={{ x: centre.x, y: centre.y - 50 }} to={{ x: from.x, y: from.y - AVATAR_LIFT }} delay={760 + k * 70} duration={480}>
-                  <CoinChip />
+            ? [0, 1, 2, 3, 4, 5, 6].map((k) => (
+                <Flight key={`out-${k}`} from={{ x: centre.x, y: centre.y - 50 }} to={{ x: from.x, y: from.y - AVATAR_LIFT }} delay={760 + k * 60} duration={480}>
+                  <FlyingCoin kind={coin} />
                 </Flight>
               ))
             : undefined}
+          {/* A big win throws coins out across the whole table. */}
+          {big
+            ? Array.from({ length: 16 }, (_, k) => {
+                const a = (2 * Math.PI * k) / 16;
+                return (
+                  <Flight
+                    key={`burst-${k}`}
+                    from={{ x: centre.x, y: centre.y - 40 }}
+                    to={{ x: centre.x + Math.sin(a) * (w / 2 - 30), y: centre.y - 40 - Math.cos(a) * (height / 2 - 70) }}
+                    delay={500 + (k % 4) * 60}
+                    duration={900}
+                  >
+                    <FlyingCoin kind={coin} />
+                  </Flight>
+                );
+              })
+            : undefined}
         </View>
       ) : undefined}
+    </View>
+  );
+}
+
+/** A bar that runs down while a result is shown, so everyone sees when the next hand begins. */
+function NextHand({ ms }: { ms: number }) {
+  const p = useSharedValue(1);
+  useEffect(() => {
+    p.value = withTiming(0, { duration: ms, easing: Easing.linear });
+  }, [ms, p]);
+  const style = useAnimatedStyle(() => ({ width: `${p.value * 100}%` as `${number}%` }));
+  return (
+    <View accessible accessibilityLabel="Next hand coming" className="h-[4px] w-[160px] overflow-hidden rounded-full bg-secondary">
+      <Animated.View style={style} className="h-[4px] rounded-full bg-primary" />
     </View>
   );
 }
@@ -339,8 +431,14 @@ export type TableMenuItem = HeaderMenuItem;
 export interface TableViewProps {
   /** The match as the player sees it; seat 0 is the player. */
   m: Match;
-  /** The player's seat colour. */
-  hue: string;
+  /** The player's seat colour, as its number. */
+  hue: number;
+  /** How each seat's player looks, in seat order; seats without one show their initial. */
+  faces?: (FaceLike | undefined)[];
+  /** The coins this table plays for. */
+  coin?: CoinKind;
+  /** How long a result stays up before the next hand, in ms. */
+  pace?: { result: number; skip: number };
   /** When the player's turn or showdown pick runs out. */
   deadline: Date | null;
   /** The clock of whoever is playing now, the player or anyone else. */
@@ -363,7 +461,24 @@ export interface TableViewProps {
 }
 
 /** The table itself: seats, pot, tiles and the player's controls. Practice and city tables both draw it. */
-export function TableView({ m, hue, deadline, onAct, onLock, onTimeout, onDeal, clock = null, hints = true, locked = null, gone = [], menu, footer }: TableViewProps) {
+export function TableView({
+  m,
+  hue,
+  faces = [],
+  coin = "practice",
+  pace = { result: 2400, skip: 1000 },
+  deadline,
+  onAct,
+  onLock,
+  onTimeout,
+  onDeal,
+  clock = null,
+  hints = true,
+  locked = null,
+  gone = [],
+  menu,
+  footer,
+}: TableViewProps) {
   const insets = useSafeAreaInsets();
   const c = useThemeColors();
   const [stake, setStake] = useState(4);
@@ -425,7 +540,6 @@ export function TableView({ m, hue, deadline, onAct, onLock, onTimeout, onDeal, 
   let centre: React.ReactNode;
   let status: React.ReactNode;
   let controls: React.ReactNode;
-  let rail: React.ReactNode;
 
   // A full table or a phone on its side leaves less room in the middle.
   const tight = wide || m.seats.length > 6;
@@ -433,14 +547,17 @@ export function TableView({ m, hue, deadline, onAct, onLock, onTimeout, onDeal, 
   const cardBox = tight ? { width: 38, height: 53 } : { width: 56, height: 78 };
   const pot = (
     <View className="items-center">
-      <Text className="text-[12px] text-muted-foreground">
-        {m.phase === "r6pick" ? "FINAL POT" : m.sidePot > 0 ? `POT · ${m.sidePot} HELD` : "POT"}
-      </Text>
+      <View className="flex-row items-center gap-inline">
+        <CoinMark kind={coin} size={14} />
+        <Text className="text-[12px] text-foreground">
+          {m.phase === "r6pick" ? "FINAL POT" : m.sidePot > 0 ? `POT · ${m.sidePot} HELD` : "POT"}
+        </Text>
+      </View>
       <RollingNumber
         value={m.phase === "r6pick" ? m.r6!.finalPot : m.pot}
         size={wide ? 32 : 40}
         fontFamily={font.display}
-        color={c.primary}
+        color={c.goldLight}
         accessibilityLabel={`Pot ${m.pot} coins`}
       />
     </View>
@@ -449,7 +566,7 @@ export function TableView({ m, hue, deadline, onAct, onLock, onTimeout, onDeal, 
   if (m.phase === "toss") {
     const winner = m.seats[m.tossWinner];
     centre = (
-      <View className="items-center gap-stack">
+      <View className={wide ? "flex-row items-center gap-inset" : "items-center gap-stack"}>
         {pot}
         <Tile value={winner.toss} size={cardSize} tone="brass" label={`Highest card, ${winner.toss}`} />
       </View>
@@ -472,7 +589,7 @@ export function TableView({ m, hue, deadline, onAct, onLock, onTimeout, onDeal, 
     const [low, high] = seat.hand ?? [0, 0];
     const legal = legalFor(seat.hand ? m : { ...m, seats: m.seats.map((x, i) => (i === active ? { ...x, hand: [0, 0] as [number, number] } : x)) }, active);
     centre = (
-      <View className="items-center gap-stack">
+      <View className={wide ? "flex-row items-center gap-inset" : "items-center gap-stack"}>
         {pot}
         <View className="flex-row items-center gap-stack">
           <Tile key={`low-${turnKeyOf(m)}`} value={shown ? low : undefined} size={cardSize} />
@@ -493,17 +610,20 @@ export function TableView({ m, hue, deadline, onAct, onLock, onTimeout, onDeal, 
         </View>
       </View>
     );
-    rail = <Rail low={shown ? low : undefined} high={shown ? high : undefined} drawn={outcome?.drawn} />;
     status = outcome ? (
       <Animated.View key={`out-${turnKey}`} entering={FadeInDown.duration(220)} style={{ alignItems: "center", gap: space.inline }}>
         <Text className="text-center text-[17px] font-semibold">{describe(outcome, active === 0 ? "You" : seat.name)}</Text>
         {outcome.net !== 0 ? (
-          <Coins amount={outcome.net} signed size={22} className={outcome.net > 0 ? "text-primary" : "text-destructive"} />
+          <Coins amount={outcome.net} signed size={20} className={outcome.net > 0 ? "text-primary" : "text-destructive"} />
         ) : undefined}
+        <NextHand ms={outcome.type === "skip" ? pace.skip : pace.result} />
       </Animated.View>
     ) : (
       <View className="items-center gap-inline">
-        <Text className="text-center text-[17px] font-semibold">{active === 0 ? "Your turn" : `${seat.name} is deciding`}</Text>
+        <Text className="text-center text-[17px] font-semibold">
+          {active === 0 ? "Your turn" : `${seat.name} is deciding`}
+          <Text className="text-[13px] font-normal text-muted-foreground">{`  ·  hand ${m.turn + 1} of ${m.order.length}`}</Text>
+        </Text>
         {yourTurn ? (
           <View className="flex-row items-baseline gap-stack">
             {hints ? (
@@ -554,56 +674,44 @@ export function TableView({ m, hue, deadline, onAct, onLock, onTimeout, onDeal, 
           </View>
         );
       } else {
+        const stepper = (label: string, icon: "minus" | "plus", to: number) => (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            onPress={() => set(to)}
+            className="h-[52px] w-[44px] items-center justify-center rounded-control bg-secondary active:opacity-70"
+          >
+            <SymbolView {...symbolProps(icon)} size={18} tintColor={c.foreground} />
+          </Pressable>
+        );
         controls = (
-          <View className="gap-item">
-            <View className="flex-row items-center justify-between">
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Lower stake"
-                onPress={() => set(bet - fine)}
-                className="h-[48px] w-[48px] items-center justify-center rounded-full bg-secondary active:opacity-70"
-              >
-                <SymbolView {...symbolProps("minus")} size={20} tintColor={c.foreground} />
-              </Pressable>
-              <View className="items-center">
-                <Text className="text-[13px] text-muted-foreground">Your stake</Text>
-                <Coins amount={bet} size={34} />
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Raise stake"
-                onPress={() => set(bet + fine)}
-                className="h-[48px] w-[48px] items-center justify-center rounded-full bg-secondary active:opacity-70"
-              >
-                <SymbolView {...symbolProps("plus")} size={20} tintColor={c.foreground} />
-              </Pressable>
-            </View>
-            <View className="flex-row gap-stack">
-              {(
-                [
-                  ["Min", legal.minStake],
-                  ["¼ pot", m.pot / 4],
-                  ["½ pot", m.pot / 2],
-                  ["Max", legal.maxStake],
-                ] as const
-              ).map(([label, v]) => (
-                <View key={label} className="flex-1">
-                  <Chip label={label} selected={clamp(Math.round(v), legal.minStake, legal.maxStake) === bet} onPress={() => set(v)} />
-                </View>
-              ))}
-            </View>
-            <View className="flex-row gap-stack">
-              <BigButton label="SKIP" kind="quiet" className="flex-1" onPress={() => play({ type: "skip" })} />
+          <View className="gap-stack">
+            <View className="flex-row gap-inline">
+              {POT_SHARES.map((share) => {
+                const v = clamp(Math.round((m.pot * share) / 100), legal.minStake, legal.maxStake);
+                return (
+                  <View key={share} className="flex-1" accessible accessibilityLabel={`${share} percent of the pot`}>
+                    <Chip label={`${share}%`} selected={v === bet} onPress={() => set(v)} />
+                  </View>
+                );
+              })}
               {legal.canRisk ? (
-                <BigButton label={`RISK ×${legal.riskMult}`} kind="tinted" className="flex-1" onPress={() => play({ type: "risk", stake: bet })} />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Risk ${bet} for ${legal.riskMult} times from the house; half comes back on a miss`}
+                  onPress={() => play({ type: "risk", stake: bet })}
+                  className="min-h-[44px] items-center justify-center rounded-control bg-primary/15 px-stack active:opacity-70"
+                >
+                  <Text className="text-[15px] font-semibold text-primary">RISK ×{legal.riskMult}</Text>
+                </Pressable>
               ) : undefined}
-              <BigButton label={`BET ${bet}`} className="flex-[1.4]" onPress={() => play({ type: "bet", stake: bet })} />
             </View>
-            {legal.canRisk ? (
-              <Text className="text-[13px] text-muted-foreground">
-                Risk pays {legal.riskMult}× your stake from the house and returns half on a miss.
-              </Text>
-            ) : undefined}
+            <View className="flex-row gap-inline">
+              <BigButton label="SKIP" kind="quiet" className="flex-1" onPress={() => play({ type: "skip" })} />
+              {stepper("Lower stake", "minus", bet - fine)}
+              <BigButton label={`BET ${bet}`} className="flex-[1.5]" onPress={() => play({ type: "bet", stake: bet })} />
+              {stepper("Raise stake", "plus", bet + fine)}
+            </View>
           </View>
         );
       }
@@ -626,7 +734,7 @@ export function TableView({ m, hue, deadline, onAct, onLock, onTimeout, onDeal, 
       { value: "none", label: "Pass and swap in the reserve", pays: "1 in 3" },
     ];
     centre = (
-      <View className="items-center gap-stack">
+      <View className={wide ? "flex-row items-center gap-inset" : "items-center gap-stack"}>
         {pot}
         <View className="flex-row items-end justify-center gap-stack">
           <Tile value={mine.a} size={cardSize} label={`Your close card, ${mine.a}`} />
@@ -721,20 +829,22 @@ export function TableView({ m, hue, deadline, onAct, onLock, onTimeout, onDeal, 
   }
 
   const panel = (
-    <View className="gap-inset">
-      <View className="min-h-[52px] justify-center">{status}</View>
-      {rail}
+    <View className="gap-stack">
+      <View className="min-h-[44px] justify-center">{status}</View>
       {controls}
     </View>
   );
   const felt = (height: number) => (
-    <Felt m={m} height={height} active={active} hue={hue} gone={gone} clock={clock}>
+    <Felt m={m} height={height} active={active} hue={hue} faces={faces} gone={gone} clock={clock} coin={coin}>
       {centre}
     </Felt>
   );
+  // The table takes the screen; the player's hand and buttons get only the strip they need under it.
+  const strip = m.phase === "r6pick" ? 390 : m.phase === "over" ? 330 : 196;
+  const room = win.height - insets.top - insets.bottom - 64;
 
   return (
-    <>
+    <CoinKindContext.Provider value={coin}>
       <Stack.Screen options={{ headerShown: true, title, headerBackTitle: "Tables" }} />
       <HeaderActions
         actions={[
@@ -750,24 +860,24 @@ export function TableView({ m, hue, deadline, onAct, onLock, onTimeout, onDeal, 
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{
           flexGrow: 1,
-          paddingLeft: insets.left + (wide ? space.inset : space.stack),
-          paddingRight: insets.right + (wide ? space.inset : space.stack),
-          paddingBottom: insets.bottom + space.inset,
+          paddingLeft: insets.left + (wide ? space.inset : 0),
+          paddingRight: insets.right + (wide ? space.inset : 0),
+          paddingBottom: insets.bottom + space.stack,
         }}
       >
         {wide ? (
-          // Turned sideways: the table on the left, the player's hand and buttons on the right.
+          // Turned sideways: the table on the left, the player's hand and buttons in a narrow column on the right.
           <View className="flex-row gap-inset">
-            <View className="flex-1">{felt(Math.max(320, win.height - 70))}</View>
-            <View style={{ width: Math.min(380, win.width * 0.42), paddingTop: space.item }}>{panel}</View>
+            <View className="flex-1">{felt(Math.max(300, room))}</View>
+            <View style={{ width: Math.min(340, win.width * 0.38), paddingTop: space.stack }}>{panel}</View>
           </View>
         ) : (
           <View style={readable}>
-            {felt(Math.min(440, Math.max(360, win.width * 1.08)))}
+            {felt(clamp(room - strip, 300, 720))}
             <View className="px-item">{panel}</View>
           </View>
         )}
       </ScrollView>
-    </>
+    </CoinKindContext.Provider>
   );
 }

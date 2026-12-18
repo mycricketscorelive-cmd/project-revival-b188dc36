@@ -1,6 +1,6 @@
 // Turns the server's view of a city table into the match shape the table screen draws, with the player in seat 0.
 import type { GetTableOutput } from "./api.gen";
-import { cityById } from "./game/cities";
+import { cityById, friendsConfig, friendsMode } from "./game/cities";
 import type { Match, R6Choice, Seat } from "./game/match";
 import { type Mode, type Outcome, SPECIALS, type SpecialId } from "./game/rules";
 import { practiceMode } from "./store";
@@ -23,7 +23,17 @@ function outcome(o: WireOutcome): Outcome {
   };
 }
 
-export const modeFor = (city: string): Mode => cityById(city) ?? practiceMode("all");
+/** The rules a table plays by: its city's, or the setup its host chose. */
+export const modeFor = (table: Pick<OnlineTable, "city" | "friends">): Mode =>
+  table.friends ? friendsMode(friendsConfig(table.friends)) : (cityById(table.city) ?? practiceMode("all"));
+
+/** How each seat's player looks, in the same rotated order as the match. */
+export function facesOf(game: Game): { look: Record<string, string | undefined> | null; photo: string | null }[] {
+  const n = game.seats.length;
+  const out: { look: Record<string, string | undefined> | null; photo: string | null }[] = [];
+  game.seats.forEach((s, i) => (out[(i - game.you + n) % n] = { look: s.look ?? null, photo: s.photo ?? null }));
+  return out;
+}
 
 export function toMatch(game: Game, mode: Mode): Match {
   const n = game.seats.length;

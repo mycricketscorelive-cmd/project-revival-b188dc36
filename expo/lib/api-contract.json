@@ -130,12 +130,84 @@
                   },
                   "since": {
                     "type": "number"
+                  },
+                  "faces": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "look": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "maxLength": 24
+                              },
+                              "additionalProperties": {
+                                "type": "string",
+                                "maxLength": 40
+                              }
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "photo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "look",
+                        "photo"
+                      ],
+                      "additionalProperties": false
+                    }
                   }
                 },
                 "required": [
                   "players",
                   "startsAt",
                   "since"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "friends": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "host": {
+                    "type": "boolean"
+                  },
+                  "seats": {
+                    "type": "number"
+                  },
+                  "ruleset": {
+                    "type": "string"
+                  },
+                  "ante": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "code",
+                  "host",
+                  "seats",
+                  "ruleset",
+                  "ante"
                 ],
                 "additionalProperties": false
               },
@@ -271,6 +343,30 @@
                             {
                               "type": "null"
                             }
+                          ]
+                        },
+                        "look": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "maxLength": 24
+                              },
+                              "additionalProperties": {
+                                "type": "string",
+                                "maxLength": 40
+                              }
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "photo": {
+                          "type": [
+                            "string",
+                            "null"
                           ]
                         }
                       },
@@ -576,6 +672,58 @@
       }
     },
     {
+      "name": "createFriendsTable",
+      "method": "POST",
+      "path": "/api/public/friends",
+      "file": "src/routes/api/public/friends.ts",
+      "summary": "Opens a table for the caller's friends and returns the code they join with. Nothing is charged until it is dealt.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "ruleset": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "ante": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "seats": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 6
+          }
+        },
+        "required": [
+          "ruleset",
+          "ante",
+          "seats"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "tableId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tableId",
+          "code"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "deleteAccount",
       "method": "DELETE",
       "path": "/api/public/me",
@@ -627,6 +775,33 @@
                 "type": "null"
               }
             ]
+          },
+          "look": {
+            "anyOf": [
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "maxLength": 24
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "maxLength": 40
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "photoUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "artLeft": {
+            "type": "number"
           }
         },
         "required": [
@@ -696,12 +871,84 @@
                   },
                   "since": {
                     "type": "number"
+                  },
+                  "faces": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "look": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "maxLength": 24
+                              },
+                              "additionalProperties": {
+                                "type": "string",
+                                "maxLength": 40
+                              }
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "photo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "look",
+                        "photo"
+                      ],
+                      "additionalProperties": false
+                    }
                   }
                 },
                 "required": [
                   "players",
                   "startsAt",
                   "since"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "friends": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "host": {
+                    "type": "boolean"
+                  },
+                  "seats": {
+                    "type": "number"
+                  },
+                  "ruleset": {
+                    "type": "string"
+                  },
+                  "ante": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "code",
+                  "host",
+                  "seats",
+                  "ruleset",
+                  "ante"
                 ],
                 "additionalProperties": false
               },
@@ -837,6 +1084,30 @@
                             {
                               "type": "null"
                             }
+                          ]
+                        },
+                        "look": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "maxLength": 24
+                              },
+                              "additionalProperties": {
+                                "type": "string",
+                                "maxLength": 40
+                              }
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "photo": {
+                          "type": [
+                            "string",
+                            "null"
                           ]
                         }
                       },
@@ -1121,6 +1392,43 @@
       }
     },
     {
+      "name": "joinFriendsTable",
+      "method": "POST",
+      "path": "/api/public/friends-join",
+      "file": "src/routes/api/public/friends-join.ts",
+      "summary": "Seats the caller at the friends table with this invite code.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "tableId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "tableId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "leaveTable",
       "method": "POST",
       "path": "/api/public/table-leave",
@@ -1177,12 +1485,84 @@
                   },
                   "since": {
                     "type": "number"
+                  },
+                  "faces": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "look": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "maxLength": 24
+                              },
+                              "additionalProperties": {
+                                "type": "string",
+                                "maxLength": 40
+                              }
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "photo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "look",
+                        "photo"
+                      ],
+                      "additionalProperties": false
+                    }
                   }
                 },
                 "required": [
                   "players",
                   "startsAt",
                   "since"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "friends": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "host": {
+                    "type": "boolean"
+                  },
+                  "seats": {
+                    "type": "number"
+                  },
+                  "ruleset": {
+                    "type": "string"
+                  },
+                  "ante": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "code",
+                  "host",
+                  "seats",
+                  "ruleset",
+                  "ante"
                 ],
                 "additionalProperties": false
               },
@@ -1318,6 +1698,30 @@
                             {
                               "type": "null"
                             }
+                          ]
+                        },
+                        "look": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "maxLength": 24
+                              },
+                              "additionalProperties": {
+                                "type": "string",
+                                "maxLength": 40
+                              }
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "photo": {
+                          "type": [
+                            "string",
+                            "null"
                           ]
                         }
                       },
@@ -1622,6 +2026,50 @@
       }
     },
     {
+      "name": "makeAvatarArt",
+      "method": "POST",
+      "path": "/api/public/avatar-art",
+      "file": "src/routes/api/public/avatar-art.ts",
+      "summary": "Redraws the caller's own photo as a game-style portrait and makes it their picture. A few a day.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "image": {
+            "type": "string",
+            "minLength": 100,
+            "maxLength": 900000
+          },
+          "style": {
+            "type": "string",
+            "maxLength": 20
+          }
+        },
+        "required": [
+          "image",
+          "style"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "photoUrl": {
+            "type": "string"
+          },
+          "left": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "photoUrl",
+          "left"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "pickAtTable",
       "method": "POST",
       "path": "/api/public/table-pick",
@@ -1685,12 +2133,84 @@
                   },
                   "since": {
                     "type": "number"
+                  },
+                  "faces": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "look": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "maxLength": 24
+                              },
+                              "additionalProperties": {
+                                "type": "string",
+                                "maxLength": 40
+                              }
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "photo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "look",
+                        "photo"
+                      ],
+                      "additionalProperties": false
+                    }
                   }
                 },
                 "required": [
                   "players",
                   "startsAt",
                   "since"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "friends": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "host": {
+                    "type": "boolean"
+                  },
+                  "seats": {
+                    "type": "number"
+                  },
+                  "ruleset": {
+                    "type": "string"
+                  },
+                  "ante": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "code",
+                  "host",
+                  "seats",
+                  "ruleset",
+                  "ante"
                 ],
                 "additionalProperties": false
               },
@@ -1826,6 +2346,627 @@
                             {
                               "type": "null"
                             }
+                          ]
+                        },
+                        "look": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "maxLength": 24
+                              },
+                              "additionalProperties": {
+                                "type": "string",
+                                "maxLength": 40
+                              }
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "photo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "stack",
+                        "start",
+                        "toss",
+                        "gone",
+                        "hand",
+                        "last"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "result": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "seat": {
+                            "type": "number"
+                          },
+                          "outcome": {
+                            "type": "object",
+                            "properties": {
+                              "type": {
+                                "type": "string"
+                              },
+                              "stake": {
+                                "type": "number"
+                              },
+                              "drawn": {
+                                "type": "number"
+                              },
+                              "won": {
+                                "type": "boolean"
+                              },
+                              "tier": {
+                                "type": "string"
+                              },
+                              "specials": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "returned": {
+                                "type": "number"
+                              },
+                              "net": {
+                                "type": "number"
+                              },
+                              "potDelta": {
+                                "type": "number"
+                              },
+                              "sideDelta": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "stake",
+                              "won",
+                              "specials",
+                              "returned",
+                              "net",
+                              "potDelta",
+                              "sideDelta"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "seat",
+                          "outcome"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "showdown": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "finalPot": {
+                            "type": "number"
+                          },
+                          "phase2": {
+                            "type": "boolean"
+                          },
+                          "seats": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "picked": {
+                                  "type": "boolean"
+                                },
+                                "a": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "b": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "c": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "choice": {
+                                  "anyOf": [
+                                    {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        },
+                                        {
+                                          "type": "string"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "d": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "least": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                },
+                                "won": {
+                                  "type": [
+                                    "boolean",
+                                    "null"
+                                  ]
+                                },
+                                "payout": {
+                                  "type": [
+                                    "number",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "picked",
+                                "a",
+                                "b",
+                                "c",
+                                "choice",
+                                "d",
+                                "least",
+                                "won",
+                                "payout"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "finalPot",
+                          "phase2",
+                          "seats"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "ending": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "deadlineAt": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "phase",
+                  "round",
+                  "pot",
+                  "sidePot",
+                  "tossWinner",
+                  "order",
+                  "turn",
+                  "you",
+                  "seats",
+                  "result",
+                  "showdown",
+                  "ending",
+                  "deadlineAt"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notice": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "city",
+          "status",
+          "now",
+          "waiting",
+          "game",
+          "notice"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "removeAvatarPhoto",
+      "method": "DELETE",
+      "path": "/api/public/avatar-photo",
+      "file": "src/routes/api/public/avatar-photo.ts",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "removed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "removed"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "setAvatarPhoto",
+      "method": "POST",
+      "path": "/api/public/avatar-photo",
+      "file": "src/routes/api/public/avatar-photo.ts",
+      "summary": "Makes a picture from the caller's phone their profile picture.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "image": {
+            "type": "string",
+            "minLength": 100,
+            "maxLength": 900000
+          }
+        },
+        "required": [
+          "image"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "photoUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "photoUrl"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "startFriendsTable",
+      "method": "POST",
+      "path": "/api/public/table-start",
+      "file": "src/routes/api/public/table-start.ts",
+      "summary": "The host of a friends table deals everyone seated into the match.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "city": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "now": {
+            "type": "number"
+          },
+          "waiting": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "players": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "startsAt": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "since": {
+                    "type": "number"
+                  },
+                  "faces": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "look": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "maxLength": 24
+                              },
+                              "additionalProperties": {
+                                "type": "string",
+                                "maxLength": 40
+                              }
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "photo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "look",
+                        "photo"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "players",
+                  "startsAt",
+                  "since"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "friends": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "host": {
+                    "type": "boolean"
+                  },
+                  "seats": {
+                    "type": "number"
+                  },
+                  "ruleset": {
+                    "type": "string"
+                  },
+                  "ante": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "code",
+                  "host",
+                  "seats",
+                  "ruleset",
+                  "ante"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "game": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "phase": {
+                    "type": "string"
+                  },
+                  "round": {
+                    "type": "number"
+                  },
+                  "pot": {
+                    "type": "number"
+                  },
+                  "sidePot": {
+                    "type": "number"
+                  },
+                  "tossWinner": {
+                    "type": "number"
+                  },
+                  "order": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    }
+                  },
+                  "turn": {
+                    "type": "number"
+                  },
+                  "you": {
+                    "type": "number"
+                  },
+                  "seats": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "stack": {
+                          "type": "number"
+                        },
+                        "start": {
+                          "type": "number"
+                        },
+                        "toss": {
+                          "type": "number"
+                        },
+                        "gone": {
+                          "type": "boolean"
+                        },
+                        "hand": {
+                          "anyOf": [
+                            {
+                              "type": "array",
+                              "items": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ],
+                              "additionalItems": false,
+                              "minItems": 2,
+                              "maxItems": 2
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "last": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "type": {
+                                  "type": "string"
+                                },
+                                "stake": {
+                                  "type": "number"
+                                },
+                                "drawn": {
+                                  "type": "number"
+                                },
+                                "won": {
+                                  "type": "boolean"
+                                },
+                                "tier": {
+                                  "type": "string"
+                                },
+                                "specials": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
+                                "returned": {
+                                  "type": "number"
+                                },
+                                "net": {
+                                  "type": "number"
+                                },
+                                "potDelta": {
+                                  "type": "number"
+                                },
+                                "sideDelta": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "type",
+                                "stake",
+                                "won",
+                                "specials",
+                                "returned",
+                                "net",
+                                "potDelta",
+                                "sideDelta"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "look": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "maxLength": 24
+                              },
+                              "additionalProperties": {
+                                "type": "string",
+                                "maxLength": 40
+                              }
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "photo": {
+                          "type": [
+                            "string",
+                            "null"
                           ]
                         }
                       },
@@ -2090,6 +3231,17 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 5
+          },
+          "look": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "maxLength": 24
+            },
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 40
+            }
           }
         }
       },
@@ -2113,22 +3265,28 @@
     }
   ],
   "sources": {
-    "expo/lib/game/cities.ts": "sha256:f45f399d574e01fd0e32040d5ea328f53b4d3397dfa1d85d19662ba295c4d1a8",
+    "expo/lib/game/cities.ts": "sha256:b2ac3f1025641086438894a7779918acc5261edbacb0d3c204c346a54223354e",
     "expo/lib/lovable-api-version.ts": "sha256:bbc28bb4d07a1e7199dd69f190bbfaac8cdd318c897aebaf1647153f5536ce16",
     "expo/lib/name.ts": "sha256:32b6ac1bbdfd02aeac32426b6f3e1da2fb5020b3332a902f3cb25019c99695db",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
-    "src/lib/api-schemas/table.ts": "sha256:4be5c5309581dbe546cf773445f11c4e3d1501742f29293d0c67cea8005b51da",
-    "src/lib/online-tables.server.ts": "sha256:828f5cb6d34358657fda971895e6bba7ddc0c7b8ec4848b5f04b7705cd332a40",
+    "src/lib/api-schemas/table.ts": "sha256:78495e0ffd9ba498983329f7946caff11463d7cc2306ea4ae94ce7b4f209c103",
+    "src/lib/faces.server.ts": "sha256:02f6d9f675b313a1e7cb085a8e4e7f31b94b49c241f6084f498101590d2d3877",
+    "src/lib/online-tables.server.ts": "sha256:1e16648d8d40a535d44acadaacb6029f03586c91dd17ab91f8f585046bafe8be",
     "src/lib/rules-guide.server.ts": "sha256:5b5a819e1bbaac4c7aafd0fa3c28fed4d574cf07f4a4ee32a9fe564ef9577fb4",
     "src/lib/supabase-auth-api.server.ts": "sha256:c86f204e028cd834405e3e73045f139f12f423650c89774eb2a4857ccac9904e",
+    "src/routes/api/public/avatar-art.ts": "sha256:6eb3653f8fd3913f1d7aa4b09dc7b0a7fe3d9e4bcbd54ba68bb0fd4c1f977ab7",
+    "src/routes/api/public/avatar-photo.ts": "sha256:7073a89fcc4d5c166b0e02488577c9fc04985e7443406f31f05720bed15874c4",
     "src/routes/api/public/cities.ts": "sha256:4628df6e63f077726d5d28ba87be874d0d9894cfc3c04bc9c1af634efddc9fa7",
-    "src/routes/api/public/me.ts": "sha256:e74300fb42b628e5c43bb9ba91c58198f93dcafb39c692cf6a487e7e54bcf1d0",
+    "src/routes/api/public/friends-join.ts": "sha256:6f26fc6df7351b10760f138a1f04e51b75b56004d3fe060bda2b64b4fae73378",
+    "src/routes/api/public/friends.ts": "sha256:18401a2d9eb5f7769b8f7a4e50b55420647e83da60772e795edf5637b6ee5183",
+    "src/routes/api/public/me.ts": "sha256:17f557615e6a696805d9d78d133df2c2fad9f57f5fe6793c4f0e8836150214fb",
     "src/routes/api/public/rules-ask.ts": "sha256:0a9b839f15bff47aae364854691b51ceeec5506e4a8c3c402401247f208db5aa",
     "src/routes/api/public/table-act.ts": "sha256:50d11c2f6604e2c5b36c321a63cf0ad6a044653d0626f67ec8201fe57106d041",
     "src/routes/api/public/table-join.ts": "sha256:4125a5dbcebd436962a7bc317c538454b80b1dd07d20c44fee2ec25a3f12c3fb",
     "src/routes/api/public/table-leave.ts": "sha256:1fda13e07dabf44b834e7e1725752a07b270385045e0e5f950fffcf16cf81713",
     "src/routes/api/public/table-pick.ts": "sha256:53d0302790f8ebe598636fb0b8f2cd1af788ae0459fab3fed71752442cd0db3e",
+    "src/routes/api/public/table-start.ts": "sha256:ad13910a4338ae9714ca07df4ad26534a14ce3bf45a7fe4fbac7726d51fa696e",
     "src/routes/api/public/table.ts": "sha256:f0c82c7571f2225926472c5806bc4463c5906de468e82b8db458b45a232bd5b7",
     "src/routes/api/public/version.ts": "sha256:a0e9680baf0700f6716d068920d21c470034b70aa4461ab38f1d02f25bf5c49b"
   }

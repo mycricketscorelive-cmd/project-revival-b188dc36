@@ -16,7 +16,15 @@ export const TIMING = {
   pick: 30000,
 } as const;
 
+/** How a seat's player looks: the character they built, or their picture. */
+export interface Face {
+  look: Record<string, string> | null;
+  photo: string | null;
+}
+
 export interface OnlineState {
+  /** One per seat; tables started before faces existed have none. */
+  faces?: Face[];
   match: Match;
   /** The player in each seat. */
   users: string[];
@@ -30,7 +38,7 @@ export interface OnlineState {
 
 export function startOnline(
   mode: Mode,
-  players: { userId: string; name: string; stack: number }[],
+  players: { userId: string; name: string; stack: number; face?: Face }[],
   now: number,
   rng: Rng,
 ): OnlineState {
@@ -43,6 +51,7 @@ export function startOnline(
   return {
     match: { ...match, online: true },
     users: players.map((p) => p.userId),
+    faces: players.map((p) => p.face ?? { look: null, photo: null }),
     gone: [],
     picks: players.map(() => null),
     phaseAt: now,
@@ -127,7 +136,7 @@ export function leaveSeat(s: OnlineState, seat: number): OnlineState {
   const gone = [...s.gone, seat];
   const left = s.users.map((_, i) => i).filter((i) => !gone.includes(i));
   const last = left[0];
-  if (left.length !== 1 || last === undefined) return { ...s, gone };
+  if (left.length !== 1 || last === undefined) return { ...s, gone, match: { ...s.match, out: gone } };
   // Nobody is left to play against: the last player takes what is in the pot and the match ends.
   const m = s.match;
   const won = m.pot + m.sidePot;
@@ -163,6 +172,8 @@ export interface SeatView {
   gone: boolean;
   hand: [number, number] | null;
   last: Outcome | null;
+  look: Record<string, string> | null;
+  photo: string | null;
 }
 
 export interface ShowdownSeatView {
@@ -217,6 +228,8 @@ export function viewFor(s: OnlineState, you: number): GameView {
       gone: isGone(s, i),
       hand: seat.hand && (i === you || (seat.last != null && seat.last.type !== "skip")) ? seat.hand : null,
       last: seat.last ?? null,
+      look: s.faces?.[i]?.look ?? null,
+      photo: s.faces?.[i]?.photo ?? null,
     })),
     result: m.result ?? null,
     showdown: m.r6

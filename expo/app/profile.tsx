@@ -88,7 +88,10 @@ export default function Profile() {
         contentContainerStyle={[readable, { paddingHorizontal: space.margin, paddingBottom: insets.bottom + space.group }]}
       >
         <View className="mt-inset items-center gap-stack">
-          <Avatar name={s.profile.name || "Player"} hue={s.profile.avatar} size={96} level={lv.level} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Change your avatar" onPress={() => router.push("/avatar")} className="items-center gap-inline active:opacity-70">
+            <Avatar name={s.profile.name || "Player"} look={s.profile.look} photo={s.profile.photoUrl} hue={s.profile.avatar} size={112} level={lv.level} />
+            <Text className="text-[15px] font-semibold text-primary">Change avatar</Text>
+          </Pressable>
           <RNText style={{ fontFamily: font.display, fontSize: 28, lineHeight: 34 }} className="text-foreground">
             {(s.profile.name || "Player").toUpperCase()}
           </RNText>
@@ -102,7 +105,7 @@ export default function Profile() {
             </View>
             <View className="min-h-[48px] flex-1 flex-row items-center justify-between rounded-control bg-card px-item">
               <Text className="text-[13px] text-muted-foreground">Online</Text>
-              {coins !== null ? <Coins amount={coins} size={17} /> : <Text className="text-[15px] text-muted-foreground">–</Text>}
+              {coins !== null ? <Coins amount={coins} size={17} kind="real" /> : <Text className="text-[15px] text-muted-foreground">–</Text>}
             </View>
           </View>
           <Pressable accessibilityRole="button" onPress={() => (router.back(), router.push("/awards"))} className="min-h-[44px] justify-center active:opacity-60">
@@ -129,7 +132,7 @@ export default function Profile() {
           {problem ?? "Shown at your seat. 3 to 24 characters."}
         </Text>
 
-        <Text className="mt-group text-[13px] text-muted-foreground">Seat colour</Text>
+        <Text className="mt-group text-[13px] text-muted-foreground">Avatar background</Text>
         <View className="mt-stack flex-row justify-between">
           {avatarHues.map((hue, i) => (
             <Pressable

@@ -81,6 +81,8 @@ export type Database = {
       online_tables: {
         Row: {
           city: string
+          code: string | null
+          config: Json | null
           created_at: string
           id: string
           state: Json | null
@@ -91,6 +93,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           city: string
+          code?: string | null
+          config?: Json | null
           created_at?: string
           id?: string
           state?: Json | null
@@ -100,6 +104,8 @@ export type Database = {
         }
         Update: {
           city?: string
+          code?: string | null
+          config?: Json | null
           created_at?: string
           id?: string
           state?: Json | null
@@ -111,28 +117,40 @@ export type Database = {
       }
       profiles: {
         Row: {
+          art_count: number
+          art_day: string | null
           avatar: number
           coins: number
           created_at: string
           id: string
+          look: Json | null
           name: string
+          photo_path: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          art_count?: number
+          art_day?: string | null
           avatar?: number
           coins?: number
           created_at?: string
           id: string
+          look?: Json | null
           name?: string
+          photo_path?: string | null
           updated_at?: string
         }
         Update: {
+          art_count?: number
+          art_day?: string | null
           avatar?: number
           coins?: number
           created_at?: string
           id?: string
+          look?: Json | null
           name?: string
+          photo_path?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -153,6 +171,10 @@ export type Database = {
         Args: { p_email: string; p_user: string }
         Returns: boolean
       }
+      create_friends_table: {
+        Args: { p_code: string; p_config: Json; p_user: string }
+        Returns: string
+      }
       join_city_table: {
         Args: {
           p_city: string
@@ -160,6 +182,10 @@ export type Database = {
           p_stale_seconds: number
           p_user: string
         }
+        Returns: string
+      }
+      join_friends_table: {
+        Args: { p_code: string; p_stale_seconds: number; p_user: string }
         Returns: string
       }
       save_online_table: {

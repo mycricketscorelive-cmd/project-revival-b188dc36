@@ -10,7 +10,11 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiPublicAvatarArtRouteImport } from './routes/api/public/avatar-art'
+import { Route as ApiPublicAvatarPhotoRouteImport } from './routes/api/public/avatar-photo'
 import { Route as ApiPublicCitiesRouteImport } from './routes/api/public/cities'
+import { Route as ApiPublicFriendsRouteImport } from './routes/api/public/friends'
+import { Route as ApiPublicFriendsJoinRouteImport } from './routes/api/public/friends-join'
 import { Route as ApiPublicMeRouteImport } from './routes/api/public/me'
 import { Route as ApiPublicRulesAskRouteImport } from './routes/api/public/rules-ask'
 import { Route as ApiPublicTableRouteImport } from './routes/api/public/table'
@@ -18,6 +22,7 @@ import { Route as ApiPublicTableActRouteImport } from './routes/api/public/table
 import { Route as ApiPublicTableJoinRouteImport } from './routes/api/public/table-join'
 import { Route as ApiPublicTableLeaveRouteImport } from './routes/api/public/table-leave'
 import { Route as ApiPublicTablePickRouteImport } from './routes/api/public/table-pick'
+import { Route as ApiPublicTableStartRouteImport } from './routes/api/public/table-start'
 import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
 
 const IndexRoute = IndexRouteImport.update({
@@ -25,9 +30,29 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicAvatarArtRoute = ApiPublicAvatarArtRouteImport.update({
+  id: '/api/public/avatar-art',
+  path: '/api/public/avatar-art',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicAvatarPhotoRoute = ApiPublicAvatarPhotoRouteImport.update({
+  id: '/api/public/avatar-photo',
+  path: '/api/public/avatar-photo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicCitiesRoute = ApiPublicCitiesRouteImport.update({
   id: '/api/public/cities',
   path: '/api/public/cities',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicFriendsRoute = ApiPublicFriendsRouteImport.update({
+  id: '/api/public/friends',
+  path: '/api/public/friends',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicFriendsJoinRoute = ApiPublicFriendsJoinRouteImport.update({
+  id: '/api/public/friends-join',
+  path: '/api/public/friends-join',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicMeRoute = ApiPublicMeRouteImport.update({
@@ -65,6 +90,11 @@ const ApiPublicTablePickRoute = ApiPublicTablePickRouteImport.update({
   path: '/api/public/table-pick',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicTableStartRoute = ApiPublicTableStartRouteImport.update({
+  id: '/api/public/table-start',
+  path: '/api/public/table-start',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicVersionRoute = ApiPublicVersionRouteImport.update({
   id: '/api/public/version',
   path: '/api/public/version',
@@ -73,7 +103,11 @@ const ApiPublicVersionRoute = ApiPublicVersionRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api/public/avatar-art': typeof ApiPublicAvatarArtRoute
+  '/api/public/avatar-photo': typeof ApiPublicAvatarPhotoRoute
   '/api/public/cities': typeof ApiPublicCitiesRoute
+  '/api/public/friends': typeof ApiPublicFriendsRoute
+  '/api/public/friends-join': typeof ApiPublicFriendsJoinRoute
   '/api/public/me': typeof ApiPublicMeRoute
   '/api/public/rules-ask': typeof ApiPublicRulesAskRoute
   '/api/public/table': typeof ApiPublicTableRoute
@@ -81,11 +115,16 @@ export interface FileRoutesByFullPath {
   '/api/public/table-join': typeof ApiPublicTableJoinRoute
   '/api/public/table-leave': typeof ApiPublicTableLeaveRoute
   '/api/public/table-pick': typeof ApiPublicTablePickRoute
+  '/api/public/table-start': typeof ApiPublicTableStartRoute
   '/api/public/version': typeof ApiPublicVersionRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/public/avatar-art': typeof ApiPublicAvatarArtRoute
+  '/api/public/avatar-photo': typeof ApiPublicAvatarPhotoRoute
   '/api/public/cities': typeof ApiPublicCitiesRoute
+  '/api/public/friends': typeof ApiPublicFriendsRoute
+  '/api/public/friends-join': typeof ApiPublicFriendsJoinRoute
   '/api/public/me': typeof ApiPublicMeRoute
   '/api/public/rules-ask': typeof ApiPublicRulesAskRoute
   '/api/public/table': typeof ApiPublicTableRoute
@@ -93,12 +132,17 @@ export interface FileRoutesByTo {
   '/api/public/table-join': typeof ApiPublicTableJoinRoute
   '/api/public/table-leave': typeof ApiPublicTableLeaveRoute
   '/api/public/table-pick': typeof ApiPublicTablePickRoute
+  '/api/public/table-start': typeof ApiPublicTableStartRoute
   '/api/public/version': typeof ApiPublicVersionRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api/public/avatar-art': typeof ApiPublicAvatarArtRoute
+  '/api/public/avatar-photo': typeof ApiPublicAvatarPhotoRoute
   '/api/public/cities': typeof ApiPublicCitiesRoute
+  '/api/public/friends': typeof ApiPublicFriendsRoute
+  '/api/public/friends-join': typeof ApiPublicFriendsJoinRoute
   '/api/public/me': typeof ApiPublicMeRoute
   '/api/public/rules-ask': typeof ApiPublicRulesAskRoute
   '/api/public/table': typeof ApiPublicTableRoute
@@ -106,13 +150,18 @@ export interface FileRoutesById {
   '/api/public/table-join': typeof ApiPublicTableJoinRoute
   '/api/public/table-leave': typeof ApiPublicTableLeaveRoute
   '/api/public/table-pick': typeof ApiPublicTablePickRoute
+  '/api/public/table-start': typeof ApiPublicTableStartRoute
   '/api/public/version': typeof ApiPublicVersionRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/api/public/avatar-art'
+    | '/api/public/avatar-photo'
     | '/api/public/cities'
+    | '/api/public/friends'
+    | '/api/public/friends-join'
     | '/api/public/me'
     | '/api/public/rules-ask'
     | '/api/public/table'
@@ -120,11 +169,16 @@ export interface FileRouteTypes {
     | '/api/public/table-join'
     | '/api/public/table-leave'
     | '/api/public/table-pick'
+    | '/api/public/table-start'
     | '/api/public/version'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/api/public/avatar-art'
+    | '/api/public/avatar-photo'
     | '/api/public/cities'
+    | '/api/public/friends'
+    | '/api/public/friends-join'
     | '/api/public/me'
     | '/api/public/rules-ask'
     | '/api/public/table'
@@ -132,11 +186,16 @@ export interface FileRouteTypes {
     | '/api/public/table-join'
     | '/api/public/table-leave'
     | '/api/public/table-pick'
+    | '/api/public/table-start'
     | '/api/public/version'
   id:
     | '__root__'
     | '/'
+    | '/api/public/avatar-art'
+    | '/api/public/avatar-photo'
     | '/api/public/cities'
+    | '/api/public/friends'
+    | '/api/public/friends-join'
     | '/api/public/me'
     | '/api/public/rules-ask'
     | '/api/public/table'
@@ -144,12 +203,17 @@ export interface FileRouteTypes {
     | '/api/public/table-join'
     | '/api/public/table-leave'
     | '/api/public/table-pick'
+    | '/api/public/table-start'
     | '/api/public/version'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiPublicAvatarArtRoute: typeof ApiPublicAvatarArtRoute
+  ApiPublicAvatarPhotoRoute: typeof ApiPublicAvatarPhotoRoute
   ApiPublicCitiesRoute: typeof ApiPublicCitiesRoute
+  ApiPublicFriendsRoute: typeof ApiPublicFriendsRoute
+  ApiPublicFriendsJoinRoute: typeof ApiPublicFriendsJoinRoute
   ApiPublicMeRoute: typeof ApiPublicMeRoute
   ApiPublicRulesAskRoute: typeof ApiPublicRulesAskRoute
   ApiPublicTableRoute: typeof ApiPublicTableRoute
@@ -157,6 +221,7 @@ export interface RootRouteChildren {
   ApiPublicTableJoinRoute: typeof ApiPublicTableJoinRoute
   ApiPublicTableLeaveRoute: typeof ApiPublicTableLeaveRoute
   ApiPublicTablePickRoute: typeof ApiPublicTablePickRoute
+  ApiPublicTableStartRoute: typeof ApiPublicTableStartRoute
   ApiPublicVersionRoute: typeof ApiPublicVersionRoute
 }
 
@@ -169,11 +234,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/avatar-art': {
+      id: '/api/public/avatar-art'
+      path: '/api/public/avatar-art'
+      fullPath: '/api/public/avatar-art'
+      preLoaderRoute: typeof ApiPublicAvatarArtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/avatar-photo': {
+      id: '/api/public/avatar-photo'
+      path: '/api/public/avatar-photo'
+      fullPath: '/api/public/avatar-photo'
+      preLoaderRoute: typeof ApiPublicAvatarPhotoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/cities': {
       id: '/api/public/cities'
       path: '/api/public/cities'
       fullPath: '/api/public/cities'
       preLoaderRoute: typeof ApiPublicCitiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/friends': {
+      id: '/api/public/friends'
+      path: '/api/public/friends'
+      fullPath: '/api/public/friends'
+      preLoaderRoute: typeof ApiPublicFriendsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/friends-join': {
+      id: '/api/public/friends-join'
+      path: '/api/public/friends-join'
+      fullPath: '/api/public/friends-join'
+      preLoaderRoute: typeof ApiPublicFriendsJoinRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/me': {
@@ -225,6 +318,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicTablePickRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/table-start': {
+      id: '/api/public/table-start'
+      path: '/api/public/table-start'
+      fullPath: '/api/public/table-start'
+      preLoaderRoute: typeof ApiPublicTableStartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/version': {
       id: '/api/public/version'
       path: '/api/public/version'
@@ -237,7 +337,11 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiPublicAvatarArtRoute: ApiPublicAvatarArtRoute,
+  ApiPublicAvatarPhotoRoute: ApiPublicAvatarPhotoRoute,
   ApiPublicCitiesRoute: ApiPublicCitiesRoute,
+  ApiPublicFriendsRoute: ApiPublicFriendsRoute,
+  ApiPublicFriendsJoinRoute: ApiPublicFriendsJoinRoute,
   ApiPublicMeRoute: ApiPublicMeRoute,
   ApiPublicRulesAskRoute: ApiPublicRulesAskRoute,
   ApiPublicTableRoute: ApiPublicTableRoute,
@@ -245,6 +349,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicTableJoinRoute: ApiPublicTableJoinRoute,
   ApiPublicTableLeaveRoute: ApiPublicTableLeaveRoute,
   ApiPublicTablePickRoute: ApiPublicTablePickRoute,
+  ApiPublicTableStartRoute: ApiPublicTableStartRoute,
   ApiPublicVersionRoute: ApiPublicVersionRoute,
 }
 export const routeTree = rootRouteImport

@@ -15,7 +15,7 @@ import { font, space, useThemeColors } from "@/lib/theme";
 const MODES: { id: string; title: string; detail: string; icon: SFSymbol; href: "/custom" | { pathname: "/cities"; params: { mode: "ai" | "online" } } }[] = [
   { id: "ai", title: "PLAY WITH AI", detail: "Computer opponents at a city table", icon: "gamecontroller.fill", href: { pathname: "/cities", params: { mode: "ai" } } },
   { id: "online", title: "ONLINE", detail: "Real players at a city table", icon: "globe", href: { pathname: "/cities", params: { mode: "online" } } },
-  { id: "custom", title: "CUSTOM", detail: "Your own rules, ante, seats and difficulty", icon: "slider.horizontal.3", href: "/custom" },
+  { id: "custom", title: "FRIENDS", detail: "Your own table: pick the rules, share a code", icon: "person.3.fill", href: "/custom" },
 ];
 
 /** After Play: which kind of table. */

@@ -52,6 +52,7 @@ export default function Lobby() {
   const now = useNow("minute").getTime();
   const { session, loading } = useSession();
   const [me, setMe] = useState<GetMeOutput | null>(null);
+  const [unreachable, setUnreachable] = useState(false);
   const signedIn = !!session;
   const backend = isBackendAvailable();
   const signUpName: unknown = session?.user.user_metadata?.["name"];
@@ -68,10 +69,12 @@ export default function Lobby() {
         mine = { ...mine, ...(await updateMe({ name: signUpName.trim() })) };
       }
       setMe(mine);
+      setUnreachable(false);
       const local = getState().profile;
       // A phone that has just been signed in to has no name yet: it takes the account's name and seat colour.
       if (local.name === "" && mine.name !== "") update({ profile: { name: mine.name, avatar: mine.avatar } });
     } catch {
+      setUnreachable(true);
       // The table screens report a server that cannot be reached; the lobby stays usable.
     }
   }, [signedIn, backend, signUpName]);
@@ -169,7 +172,13 @@ export default function Lobby() {
             </View>
             <View className="min-h-[44px] flex-1 flex-row items-center justify-between rounded-control bg-card px-item">
               <Text className="text-[13px] text-muted-foreground">Online</Text>
-              {me ? <Coins amount={me.coins} size={17} /> : <View className="h-[17px] w-[56px] rounded-control bg-muted" />}
+              {me ? (
+                <Coins amount={me.coins} size={17} />
+              ) : unreachable || !backend ? (
+                <Text className="text-[13px] text-muted-foreground">Not reachable</Text>
+              ) : (
+                <View className="h-[17px] w-[56px] rounded-control bg-muted" />
+              )}
             </View>
           </View>
 

@@ -11,6 +11,7 @@ import { deleteAccount, getMe, updateMe } from "@/lib/api.gen";
 import { tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { isBackendAvailable } from "@/lib/lovable-api";
+import { showPlayerId } from "@/lib/game/social";
 import { nameProblem } from "@/lib/name";
 import { levelFor, rankFor } from "@/lib/progress";
 import { update, useStore } from "@/lib/store";

@@ -14,6 +14,49 @@ export type Database = {
   }
   public: {
     Tables: {
+      friendships: {
+        Row: {
+          created_at: string
+          id: string
+          receiver_id: string
+          requester_id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          receiver_id: string
+          requester_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          receiver_id?: string
+          requester_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "friendships_receiver_id_fkey"
+            columns: ["receiver_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "friendships_requester_id_fkey"
+            columns: ["requester_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       migrated_profiles: {
         Row: {
           avatar: number
@@ -124,9 +167,11 @@ export type Database = {
           created_at: string
           figure_path: string | null
           id: string
+          last_seen_at: string | null
           look: Json | null
           name: string
           photo_path: string | null
+          player_id: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -138,9 +183,11 @@ export type Database = {
           created_at?: string
           figure_path?: string | null
           id: string
+          last_seen_at?: string | null
           look?: Json | null
           name?: string
           photo_path?: string | null
+          player_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -151,9 +198,11 @@ export type Database = {
           created_at?: string
           figure_path?: string | null
           id?: string
+          last_seen_at?: string | null
           look?: Json | null
           name?: string
           photo_path?: string | null
+          player_id?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -191,6 +240,7 @@ export type Database = {
         Args: { p_code: string; p_stale_seconds: number; p_user: string }
         Returns: string
       }
+      new_player_id: { Args: Record<PropertyKey, never>; Returns: string }
       save_online_table: {
         Args: {
           p_deltas: Json

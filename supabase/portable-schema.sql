@@ -308,3 +308,8 @@ GRANT EXECUTE ON FUNCTION public.join_friends_table(uuid, text, integer) TO serv
 -- 5. The full-length lobby character painted from a player's photo
 -- ============================================================================================
 ALTER TABLE public.profiles ADD COLUMN figure_path text;
+
+-- ============================================================================================
+-- 5. The full-length lobby character painted from a player's photo
+-- ============================================================================================
+ALTER TABLE public.profiles ADD COLUMN figure_path text;

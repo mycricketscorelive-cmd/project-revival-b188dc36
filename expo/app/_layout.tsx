@@ -59,6 +59,13 @@ export const unstable_settings = {
   },
 };
 
+/** Lets friends see this player online for as long as the app is open and someone is signed in. */
+function Presence() {
+  const { session } = useSession();
+  usePresence(!!session);
+  return null;
+}
+
 export default function RootLayout() {
   const scheme = useAppColorScheme();
   const entranceReady = useEntranceReady();
@@ -99,6 +106,7 @@ export default function RootLayout() {
                 <LovablePreviewTextSelection />
                 <ReduceMotionSync />
                 <OSBridge />
+                <Presence />
                 <StatusBar style="light" />
                 <ExpandHost>
                   <LovableApiGate>

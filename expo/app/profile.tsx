@@ -95,6 +95,11 @@ export default function Profile() {
           <RNText style={{ fontFamily: font.display, fontSize: 28, lineHeight: 34 }} className="text-foreground">
             {(s.profile.name || "Player").toUpperCase()}
           </RNText>
+          {s.profile.playerId ? (
+            <RNText selectable accessibilityLabel={`Your Player ID: ${showPlayerId(s.profile.playerId)}`} style={{ fontFamily: font.displayBold, fontSize: 17, lineHeight: 21, letterSpacing: 1 }} className="text-primary">
+              ID {showPlayerId(s.profile.playerId)}
+            </RNText>
+          ) : undefined}
           <Text className="text-[15px] text-muted-foreground">
             {rankFor(lv.level)} · Level {lv.level} · {s.stats.matches === 1 ? "1 match" : `${s.stats.matches} matches`}
           </Text>

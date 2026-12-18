@@ -68,9 +68,9 @@ export default function Lobby() {
         mine = { ...mine, ...(await updateMe({ name: signUpName.trim() })) };
       }
       setMe(mine);
-      // The account is the one place a name and seat colour live; the phone only mirrors it.
       const local = getState().profile;
-      if (local.name !== mine.name || local.avatar !== mine.avatar) update({ profile: { name: mine.name, avatar: mine.avatar } });
+      // A phone that has just been signed in to has no name yet: it takes the account's name and seat colour.
+      if (local.name === "" && mine.name !== "") update({ profile: { name: mine.name, avatar: mine.avatar } });
     } catch {
       // The table screens report a server that cannot be reached; the lobby stays usable.
     }

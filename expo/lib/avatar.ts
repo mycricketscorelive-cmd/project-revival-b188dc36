@@ -4,6 +4,8 @@ import * as avataaars from "@dicebear/avataaars";
 import { createAvatar } from "@dicebear/core";
 
 export type Look = Record<string, string>;
+/** A look as it arrives from storage or the server: any part may be missing. */
+export type LooseLook = Record<string, string | undefined>;
 
 export interface Part {
   key: string;
@@ -54,7 +56,7 @@ export const defaultLook = (): Look => ({
 });
 
 /** A look with every part valid: unknown or missing values fall back to the default. */
-export function cleanLook(raw: Look | null | undefined): Look {
+export function cleanLook(raw: LooseLook | null | undefined): Look {
   const base = defaultLook();
   for (const part of PARTS) {
     const v = raw?.[part.key];
@@ -95,7 +97,7 @@ export function randomLook(rng: () => number = Math.random): Look {
 const drawn = new Map<string, string>();
 
 /** The character as SVG text. Each look is drawn once and remembered. */
-export function lookSvg(raw: Look | null | undefined): string {
+export function lookSvg(raw: LooseLook | null | undefined): string {
   const look = cleanLook(raw);
   const key = PARTS.map((p) => look[p.key]).join("|");
   const hit = drawn.get(key);

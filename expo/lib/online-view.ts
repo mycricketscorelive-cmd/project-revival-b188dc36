@@ -28,9 +28,9 @@ export const modeFor = (table: Pick<OnlineTable, "city" | "friends">): Mode =>
   table.friends ? friendsMode(friendsConfig(table.friends)) : (cityById(table.city) ?? practiceMode("all"));
 
 /** How each seat's player looks, in the same rotated order as the match. */
-export function facesOf(game: Game): { look: Record<string, string> | null; photo: string | null }[] {
+export function facesOf(game: Game): { look: Record<string, string | undefined> | null; photo: string | null }[] {
   const n = game.seats.length;
-  const out: { look: Record<string, string> | null; photo: string | null }[] = [];
+  const out: { look: Record<string, string | undefined> | null; photo: string | null }[] = [];
   game.seats.forEach((s, i) => (out[(i - game.you + n) % n] = { look: s.look ?? null, photo: s.photo ?? null }));
   return out;
 }

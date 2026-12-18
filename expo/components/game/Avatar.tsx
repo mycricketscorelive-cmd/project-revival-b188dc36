@@ -3,15 +3,15 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Text, View } from "react-native";
 import { SvgXml } from "react-native-svg";
 
-import { type Look, lookSvg } from "@/lib/avatar";
+import { type LooseLook, lookSvg } from "@/lib/avatar";
 import { avatarHues, font, useThemeColors } from "@/lib/theme";
 
-export type FaceLike = { look?: Look | null | undefined; photo?: string | null | undefined };
+export type FaceLike = { look?: LooseLook | null | undefined; photo?: string | null | undefined };
 
 type AvatarProps = {
   name: string;
   /** The character the player built. */
-  look?: Look | null | undefined;
+  look?: LooseLook | null | undefined;
   /** The player's picture; it is shown instead of the character. */
   photo?: string | null | undefined;
   hue?: number;

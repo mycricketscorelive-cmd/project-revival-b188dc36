@@ -37,6 +37,14 @@
           "androidPermissions": [],
           "androidForegroundService": false
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Vault 40 uses a photo you choose as your profile picture.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
       ]
     ],
     "android": {

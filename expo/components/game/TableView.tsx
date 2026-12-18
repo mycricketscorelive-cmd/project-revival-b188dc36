@@ -341,7 +341,7 @@ function Felt({
       {w > 0 ? <TableArt w={w} h={height} /> : undefined}
       {w > 0 ? <Bulbs width={w} height={height} rx={w / 2 - 24} ry={height / 2 - 48} count={Math.round((w + height) / 26)} beat={beat} size={2.6} /> : undefined}
       {/* On a short, wide table the pot and cards sit above the middle, clear of the player's own seat. */}
-      <View style={[StyleSheet.absoluteFill, { paddingBottom: height < 380 ? 96 : 24 }]} className="items-center justify-center" pointerEvents="box-none">
+      <View style={[StyleSheet.absoluteFill, { paddingBottom: height < 380 ? 40 : 24 }]} className="items-center justify-center" pointerEvents="box-none">
         {children}
       </View>
       {points.map((at, i) => (
@@ -566,7 +566,7 @@ export function TableView({
   if (m.phase === "toss") {
     const winner = m.seats[m.tossWinner];
     centre = (
-      <View className="items-center gap-stack">
+      <View className={wide ? "flex-row items-center gap-inset" : "items-center gap-stack"}>
         {pot}
         <Tile value={winner.toss} size={cardSize} tone="brass" label={`Highest card, ${winner.toss}`} />
       </View>
@@ -589,7 +589,7 @@ export function TableView({
     const [low, high] = seat.hand ?? [0, 0];
     const legal = legalFor(seat.hand ? m : { ...m, seats: m.seats.map((x, i) => (i === active ? { ...x, hand: [0, 0] as [number, number] } : x)) }, active);
     centre = (
-      <View className="items-center gap-stack">
+      <View className={wide ? "flex-row items-center gap-inset" : "items-center gap-stack"}>
         {pot}
         <View className="flex-row items-center gap-stack">
           <Tile key={`low-${turnKeyOf(m)}`} value={shown ? low : undefined} size={cardSize} />
@@ -734,7 +734,7 @@ export function TableView({
       { value: "none", label: "Pass and swap in the reserve", pays: "1 in 3" },
     ];
     centre = (
-      <View className="items-center gap-stack">
+      <View className={wide ? "flex-row items-center gap-inset" : "items-center gap-stack"}>
         {pot}
         <View className="flex-row items-end justify-center gap-stack">
           <Tile value={mine.a} size={cardSize} label={`Your close card, ${mine.a}`} />

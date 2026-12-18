@@ -49,6 +49,11 @@
     ],
     "android": {
       "package": "app.projectrevival.b76gwg"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "3e8b815f-0594-4f4d-8f67-55f31020178a"
+      }
     }
   }
 }

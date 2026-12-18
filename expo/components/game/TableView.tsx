@@ -23,6 +23,9 @@ import { symbolProps } from "@/lib/symbols";
 import { font, space, useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
+/** One key per hand in play, so a new hand turns its cards over afresh. */
+const turnKeyOf = (m: Match) => `${m.round}-${m.turn}`;
+
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 function describe(o: Outcome, who: string): string {
@@ -355,8 +358,29 @@ export function TableView({ m, hue, deadline, onAct, onLock, onTimeout, onDeal, 
   const [step, setStep] = useState(10);
   const [choice, setChoice] = useState<R6Choice>("none");
 
+  const win = useWindowDimensions();
+  // A phone on its side, or a tablet: room for the table and the controls side by side.
+  const wide = win.width > win.height && win.width >= 560;
+
   const turnKey = `${m.round}-${m.turn}-${m.phase}`;
   const yourTurn = m.phase === "turn" && currentSeat(m) === 0;
+
+  // The table is heard as well as seen: cards dealt, chips moved, a win or a miss.
+  useEffect(() => {
+    if (m.round >= 1 && (m.phase === "turn" || m.phase === "result")) sound.deal(Math.min(8, m.seats.length * 2));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [m.round]);
+  useEffect(() => {
+    if (yourTurn) sound.yourTurn();
+    const o = m.phase === "result" ? m.result?.outcome : undefined;
+    if (o && o.type !== "skip") {
+      if (m.result!.seat !== 0) sound.chip();
+      else if (o.won) (o.specials.length > 0 ? sound.jackpot : sound.win)();
+      else sound.miss();
+    }
+    if (m.phase === "over") (m.seats[0].stack > m.seats[0].start ? sound.win : sound.miss)();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [turnKey]);
 
   // Each new decision starts from a sensible default.
   useEffect(() => {
@@ -385,25 +409,39 @@ export function TableView({ m, hue, deadline, onAct, onLock, onTimeout, onDeal, 
     m.phase === "over" ? "Match over" : m.phase === "r6pick" ? "Showdown" : m.phase === "toss" ? "Start toss" : `Round ${m.round} of ${MAIN_ROUNDS}`;
   const you = m.seats[0];
 
-  let stage: React.ReactNode;
+  // What lies in the middle of the felt, and what the player holds below it.
+  let centre: React.ReactNode;
+  let status: React.ReactNode;
   let controls: React.ReactNode;
+  let rail: React.ReactNode;
+
+  const pot = (
+    <View className="items-center">
+      <Text className="text-[12px] text-muted-foreground">
+        {m.phase === "r6pick" ? "FINAL POT" : m.sidePot > 0 ? `POT · ${m.sidePot} HELD` : "POT"}
+      </Text>
+      <RollingNumber
+        value={m.phase === "r6pick" ? m.r6!.finalPot : m.pot}
+        size={40}
+        fontFamily={font.display}
+        color={c.primary}
+        accessibilityLabel={`Pot ${m.pot} coins`}
+      />
+    </View>
+  );
 
   if (m.phase === "toss") {
     const winner = m.seats[m.tossWinner];
-    stage = (
-      <View className="items-center gap-inset">
-        <View className="flex-row flex-wrap justify-center gap-item">
-          {m.seats.map((seat, i) => (
-            <View key={i} className="items-center gap-stack">
-              <Tile value={seat.toss} size="md" tone={i === m.tossWinner ? "brass" : "ivory"} />
-              <Text className="text-[13px] text-muted-foreground">{seat.name}</Text>
-            </View>
-          ))}
-        </View>
-        <Text className="text-center text-[17px]">
-          {m.tossWinner === 0 ? "You drew highest and start round 1" : `${winner.name} drew highest and starts round 1`}
-        </Text>
+    centre = (
+      <View className="items-center gap-stack">
+        {pot}
+        <Tile value={winner.toss} size="md" tone="brass" label={`Highest card, ${winner.toss}`} />
       </View>
+    );
+    status = (
+      <Text className="text-center text-[17px] font-semibold">
+        {m.tossWinner === 0 ? "You drew highest and start round 1" : `${winner.name} drew highest and starts round 1`}
+      </Text>
     );
     controls = onDeal ? (
       <BigButton label="DEAL ROUND 1" onPress={onDeal} />
@@ -413,53 +451,53 @@ export function TableView({ m, hue, deadline, onAct, onLock, onTimeout, onDeal, 
   } else if (m.phase === "turn" || m.phase === "result") {
     const seat = m.seats[active];
     const outcome = m.phase === "result" ? m.result!.outcome : undefined;
-    // Another player's tiles stay face down until their bet turns them over.
+    // Another player's cards stay face down until their bet turns them over.
     const shown = seat.hand !== undefined && (active === 0 || (outcome !== undefined && outcome.type !== "skip"));
     const [low, high] = seat.hand ?? [0, 0];
     const legal = legalFor(seat.hand ? m : { ...m, seats: m.seats.map((x, i) => (i === active ? { ...x, hand: [0, 0] as [number, number] } : x)) }, active);
-    stage = (
-      <View className="gap-inset">
-        <View className="min-h-[108px] flex-row items-center justify-between">
-          <Tile value={shown ? low : undefined} />
-          <View className="flex-1 items-center">
-            {outcome?.drawn ? (
-              <Animated.View key={`${turnKey}-${outcome.drawn}`} entering={ZoomIn.springify().dampingRatio(0.8).duration(400)}>
-                <Tile value={outcome.drawn} size="md" tone={outcome.won ? "brass" : "miss"} label={`Drawn ${outcome.drawn}`} />
-              </Animated.View>
-            ) : active === 0 ? (
-              <>
-                <RNText style={{ fontFamily: font.display, fontSize: 34, lineHeight: 40 }} className="text-primary">
-                  {Math.round(legal.chance * 100)}%
-                </RNText>
-                <Text className="text-[13px] text-muted-foreground">{legal.inside === 1 ? "1 number fits" : `${legal.inside} numbers fit`}</Text>
-              </>
-            ) : (
-              <Text className="text-[15px] text-muted-foreground">{outcome ? "" : "Deciding"}</Text>
-            )}
-          </View>
-          <Tile value={shown ? high : undefined} />
-        </View>
-        <Rail low={shown ? low : undefined} high={shown ? high : undefined} drawn={outcome?.drawn} />
-        <View className="min-h-[52px] items-center gap-inline">
-          {outcome ? (
-            <>
-              <Text className="text-center text-[17px] font-semibold">{describe(outcome, active === 0 ? "You" : seat.name)}</Text>
-              {outcome.net !== 0 ? (
-                <Coins amount={outcome.net} signed size={22} className={outcome.net > 0 ? "text-primary" : "text-destructive"} />
-              ) : undefined}
-            </>
+    centre = (
+      <View className="items-center gap-stack">
+        {pot}
+        <View className="flex-row items-center gap-stack">
+          <Tile key={`low-${turnKeyOf(m)}`} value={shown ? low : undefined} size="md" />
+          {outcome?.drawn ? (
+            <Animated.View key={`${turnKey}-${outcome.drawn}`} entering={ZoomIn.springify().dampingRatio(0.8).duration(400)}>
+              <Tile value={outcome.drawn} size="md" tone={outcome.won ? "brass" : "miss"} label={`Drawn ${outcome.drawn}`} />
+            </Animated.View>
           ) : (
-            <>
-              <Text className="text-center text-[17px] font-semibold">{active === 0 ? "Your turn" : `${seat.name}'s turn`}</Text>
-              {yourTurn && deadline ? (
-                <View className="flex-row items-baseline gap-inline">
-                  <Text className="text-[13px] text-muted-foreground">Skips for you in</Text>
-                  <Countdown to={deadline} size={13} color={c.mutedForeground} onEnd={onTimeout} />
+            <View style={{ width: 56, height: 78 }}>
+              {[4, 2, 0].map((lift) => (
+                <View key={lift} style={{ position: "absolute", left: lift / 2, top: -lift }}>
+                  <Tile size="md" flip={false} label="The deck" />
                 </View>
-              ) : undefined}
-            </>
+              ))}
+            </View>
           )}
+          <Tile key={`high-${turnKeyOf(m)}`} value={shown ? high : undefined} size="md" />
         </View>
+      </View>
+    );
+    rail = <Rail low={shown ? low : undefined} high={shown ? high : undefined} drawn={outcome?.drawn} />;
+    status = outcome ? (
+      <Animated.View key={`out-${turnKey}`} entering={FadeInDown.duration(220)} className="items-center gap-inline">
+        <Text className="text-center text-[17px] font-semibold">{describe(outcome, active === 0 ? "You" : seat.name)}</Text>
+        {outcome.net !== 0 ? (
+          <Coins amount={outcome.net} signed size={22} className={outcome.net > 0 ? "text-primary" : "text-destructive"} />
+        ) : undefined}
+      </Animated.View>
+    ) : (
+      <View className="items-center gap-inline">
+        <Text className="text-center text-[17px] font-semibold">{active === 0 ? "Your turn" : `${seat.name} is deciding`}</Text>
+        {yourTurn ? (
+          <View className="flex-row items-baseline gap-stack">
+            {hints ? (
+              <Text className="text-[15px] text-primary">
+                {Math.round(legal.chance * 100)}% · {legal.inside === 1 ? "1 number fits" : `${legal.inside} numbers fit`}
+              </Text>
+            ) : undefined}
+            {deadline ? <Countdown to={deadline} size={15} color={c.mutedForeground} onEnd={onTimeout} /> : undefined}
+          </View>
+        ) : undefined}
       </View>
     );
 
@@ -553,13 +591,13 @@ export function TableView({ m, hue, deadline, onAct, onLock, onTimeout, onDeal, 
           </View>
         );
       }
-    } else if (active !== 0 && you.hand) {
+    } else if (you.hand) {
       controls = (
         <View className="flex-row items-center gap-item">
-          <Tile value={you.hand[0]} size="sm" />
-          <Tile value={you.hand[1]} size="sm" />
+          <Tile value={you.hand[0]} size="sm" flip={false} />
+          <Tile value={you.hand[1]} size="sm" flip={false} />
           <Text className="flex-1 text-[15px] text-muted-foreground">
-            {you.last ? describe(you.last, "You") : "Your tiles this round"}
+            {you.last ? describe(you.last, "You") : "Your cards this round"}
           </Text>
         </View>
       );
@@ -571,15 +609,20 @@ export function TableView({ m, hue, deadline, onAct, onLock, onTimeout, onDeal, 
       ...BUCKETS.map((b, i) => ({ value: i as R6Choice, label: `Lowest total ${b.label}`, pays: `×${b.mult} · ${Math.round(odds[i] * 100)}%` })),
       { value: "none", label: "Pass and swap in the reserve", pays: "1 in 3" },
     ];
-    stage = (
-      <View className="gap-inset">
-        <View className="flex-row items-end justify-center gap-item">
-          <Tile value={mine.a} label={`Your close tile, ${mine.a}`} />
-          <Tile size="md" label="Second close tile, face down" />
-          <Tile size="md" label="Reserve tile, face down" />
+    centre = (
+      <View className="items-center gap-stack">
+        {pot}
+        <View className="flex-row items-end justify-center gap-stack">
+          <Tile value={mine.a} size="md" label={`Your close card, ${mine.a}`} />
+          <Tile size="md" label="Second close card, face down" />
+          <Tile size="md" label="Reserve card, face down" />
         </View>
+      </View>
+    );
+    status = (
+      <View className="items-center gap-inline">
         <Text className="text-center text-[15px] text-muted-foreground">
-          You have seen one close tile. Call where your lowest pair total will land, or pass.
+          You have seen one close card. Call where your lowest pair total will land, or pass.
         </Text>
         {deadline && locked === null ? (
           <View className="flex-row items-baseline justify-center gap-inline">
@@ -587,6 +630,10 @@ export function TableView({ m, hue, deadline, onAct, onLock, onTimeout, onDeal, 
             <Countdown to={deadline} size={13} color={c.mutedForeground} onEnd={onTimeout} />
           </View>
         ) : undefined}
+      </View>
+    );
+    controls = (
+      <View className="gap-item">
         <View>
           {options.map((o, i) => {
             const selected = o.value === (locked ?? choice);
@@ -612,27 +659,27 @@ export function TableView({ m, hue, deadline, onAct, onLock, onTimeout, onDeal, 
             );
           })}
         </View>
+        {locked !== null ? (
+          <Text className="text-center text-[15px] text-muted-foreground">Locked in. Waiting for the other players.</Text>
+        ) : (
+          <BigButton label="LOCK IN" onPress={() => lock()} />
+        )}
       </View>
     );
-    controls =
-      locked !== null ? (
-        <Text className="text-center text-[15px] text-muted-foreground">Locked in. Waiting for the other players.</Text>
-      ) : (
-        <BigButton label="LOCK IN" onPress={() => lock()} />
-      );
   } else {
     const net = you.stack - you.start;
-    stage = (
-      <View className="gap-inset">
-        <RNText style={{ fontFamily: font.display, fontSize: 17, letterSpacing: 3 }} className="text-center text-primary">
-          VAULT 40
+    centre = (
+      <Animated.View entering={ZoomIn.springify().dampingRatio(0.8).duration(450)} className="items-center gap-inline">
+        <RNText style={{ fontFamily: font.display, fontSize: 15, letterSpacing: 3 }} className="text-primary">
+          MATCH OVER
         </RNText>
-        <View className="items-center gap-inline">
-          <Text className="text-[15px] text-muted-foreground">You leave the table with</Text>
-          <Coins amount={you.stack} size={64} />
-          <Coins amount={net} signed size={22} className={net > 0 ? "text-primary" : net < 0 ? "text-destructive" : ""} />
-        </View>
-        <Text className="text-center text-[17px]">{m.ending}</Text>
+        <Coins amount={you.stack} size={44} />
+        <Coins amount={net} signed size={22} className={net > 0 ? "text-primary" : net < 0 ? "text-destructive" : ""} />
+      </Animated.View>
+    );
+    status = <Text className="text-center text-[17px]">{m.ending}</Text>;
+    controls = (
+      <View className="gap-inset">
         {m.r6 ? (
           <View>
             {m.r6.seats.map((r, i) => (
@@ -652,10 +699,23 @@ export function TableView({ m, hue, deadline, onAct, onLock, onTimeout, onDeal, 
             ))}
           </View>
         ) : undefined}
+        {footer}
       </View>
     );
-    controls = footer;
   }
+
+  const panel = (
+    <View className="gap-inset">
+      <View className="min-h-[52px] justify-center">{status}</View>
+      {rail}
+      {controls}
+    </View>
+  );
+  const felt = (height: number) => (
+    <Felt m={m} height={height} active={active} hue={hue} gone={gone} clock={clock}>
+      {centre}
+    </Felt>
+  );
 
   return (
     <>
@@ -672,36 +732,25 @@ export function TableView({ m, hue, deadline, onAct, onLock, onTimeout, onDeal, 
       <ScrollView
         className="flex-1 bg-background"
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={[
-          readable,
-          { flexGrow: 1, paddingHorizontal: space.margin, paddingTop: space.item, paddingBottom: insets.bottom + space.inset },
-        ]}
+        contentContainerStyle={{
+          flexGrow: 1,
+          paddingLeft: insets.left + (wide ? space.inset : space.stack),
+          paddingRight: insets.right + (wide ? space.inset : space.stack),
+          paddingBottom: insets.bottom + space.inset,
+        }}
       >
-        <View className="flex-1 justify-between gap-group">
-          <View className="gap-group">
-            <Seats m={m} active={active} hue={hue} gone={gone} />
-            {m.phase === "over" ? undefined : (
-              <View className="items-center">
-                <Text className="text-[13px] text-muted-foreground">
-                  {m.phase === "r6pick" ? "Final pot" : m.sidePot > 0
-                      ? `Pot, plus ${m.sidePot} held for the showdown`
-                      : m.seats.length > 5 && m.phase !== "toss"
-                        ? `Pot · playing ${roundClockwise(m.seats.length, m.round) ? "clockwise" : "counter-clockwise"}`
-                        : "Pot"}
-                </Text>
-                <RNText
-                  accessibilityLabel={`Pot ${m.pot} coins`}
-                  style={{ fontFamily: font.display, fontSize: 72, lineHeight: 84, letterSpacing: -1, fontVariant: ["tabular-nums"] }}
-                  className="text-primary"
-                >
-                  {(m.phase === "r6pick" ? m.r6!.finalPot : m.pot).toLocaleString()}
-                </RNText>
-              </View>
-            )}
-            {stage}
+        {wide ? (
+          // Turned sideways: the table on the left, the player's hand and buttons on the right.
+          <View className="flex-row gap-inset">
+            <View className="flex-1">{felt(Math.max(300, win.height - 96))}</View>
+            <View style={{ width: Math.min(380, win.width * 0.42), paddingTop: space.item }}>{panel}</View>
           </View>
-          {controls}
-        </View>
+        ) : (
+          <View style={readable}>
+            {felt(Math.min(440, Math.max(360, win.width * 1.08)))}
+            <View className="px-item">{panel}</View>
+          </View>
+        )}
       </ScrollView>
     </>
   );

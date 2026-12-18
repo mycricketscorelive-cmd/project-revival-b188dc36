@@ -45,6 +45,7 @@ A refreshed seed file contains your players' email addresses. Do not commit it t
 
 1. Create a Supabase project.
 2. In the SQL editor run `supabase/portable-schema.sql`, then `supabase/seed-migrated-profiles.sql`.
+   Then, under Storage, create a private bucket named `avatars` (4 MB limit, JPEG/PNG/WebP): players' pictures are kept there, and only the server reads or writes it.
 3. Authentication → Sign In / Providers: enable Email (keep Confirm email on) and Google.
 
 ### 2. Google sign-in
@@ -73,6 +74,7 @@ The phone app's Google flow is `expo/lib/oauth.ts`. It uses Supabase's own OAuth
    | `AI_API_KEY` | key for an OpenAI-compatible API (the rules helper) |
    | `AI_MODEL` | model name; required with `AI_API_KEY` |
    | `AI_BASE_URL` | optional, default `https://api.openai.com/v1` |
+   | `LOVABLE_API_KEY` | only inside Lovable: the AI portrait in the avatar workshop (`src/lib/faces.server.ts`) calls the Lovable AI Gateway through `@lovable.dev/ai-gateway`. Outside Lovable, replace the `editImage` call there with your image provider's edit API, or hide the portrait button |
    | `AI_API_STYLE` | optional: `responses` (default, `/responses`) or `chat` (`/chat/completions`) |
    | `AI_REASONING_EFFORT` | optional, sent only on the `responses` style |
 

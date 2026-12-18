@@ -18,6 +18,9 @@ export const Outcome = z.object({
 // A showdown path: a bucket index, or "none" for the pass.
 export const ShowdownChoice = z.union([z.number().int(), z.string()]);
 
+// A player's character: option name to chosen value. A build ignores the options it does not know.
+export const Look = z.record(z.string().max(24), z.string().max(40));
+
 export const Game = z.object({
   phase: z.string(),
   round: z.number(),
@@ -36,6 +39,9 @@ export const Game = z.object({
       gone: z.boolean(),
       hand: z.tuple([z.number(), z.number()]).nullable(),
       last: Outcome.nullable(),
+      look: Look.nullable().optional(),
+      // A link to the player's picture that works for a day.
+      photo: z.string().nullable().optional(),
     }),
   ),
   result: z.object({ seat: z.number(), outcome: Outcome }).nullable(),
@@ -76,8 +82,15 @@ export const Table = z.object({
       startsAt: z.number().nullable(),
       // When the caller sat down.
       since: z.number(),
+      // One per name in `players`.
+      faces: z.array(z.object({ look: Look.nullable(), photo: z.string().nullable() })).optional(),
     })
     .nullable(),
+  // Set at a friends table: its invite code and setup, and whether the caller is the host who starts it.
+  friends: z
+    .object({ code: z.string(), host: z.boolean(), seats: z.number(), ruleset: z.string(), ante: z.number() })
+    .nullable()
+    .optional(),
   game: Game.nullable(),
   // Why the caller is no longer seated, in a sentence for the player.
   notice: z.string().nullable(),

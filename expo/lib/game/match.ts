@@ -59,6 +59,8 @@ export interface Match {
   /** Online tables name every seat in the ending; practice says "You". */
   online?: boolean;
   r6?: { finalPot: number; seats: R6Seat[]; phase2: boolean };
+  /** Seats whose player has left an online table: they take no share of what is left in the pot. */
+  out?: number[];
   /** One line saying how the match ended. */
   ending?: string;
   recorded?: boolean;
@@ -156,9 +158,10 @@ function showdownOrSplit(m: Match, rng: Rng): Match {
   const finalPot = m.pot + m.sidePot;
   if (m.mode.ruleset === "classic") {
     // Classic tables have no showdown: what is left in the pot is shared equally.
-    const share = equalShare(finalPot, m.seats.length);
+    const still = m.seats.map((_, i) => i).filter((i) => !m.out?.includes(i));
+    const share = equalShare(finalPot, still.length);
     return over(m, `The last ${finalPot} in the pot was shared, ${share} each.`, {
-      seats: m.seats.map((s) => ({ ...s, stack: s.stack + share })),
+      seats: m.seats.map((s, i) => (still.includes(i) ? { ...s, stack: s.stack + share } : s)),
       pot: 0,
       sidePot: 0,
     });

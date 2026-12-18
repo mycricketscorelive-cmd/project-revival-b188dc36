@@ -8,6 +8,7 @@ import Animated, { Easing, FadeInDown, useAnimatedStyle, useSharedValue, withRep
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Avatar } from "@/components/game/Avatar";
+import { useBeat } from "@/components/game/Bulbs";
 import { Coins } from "@/components/game/Coins";
 import { useNow } from "@/components/native";
 import { Text } from "@/components/ui/Text";
@@ -50,6 +51,7 @@ export default function Lobby() {
   const win = useWindowDimensions();
   const s = useStore();
   const now = useNow("minute").getTime();
+  const beat = useBeat(600);
   const { session, loading } = useSession();
   const [me, setMe] = useState<GetMeOutput | null>(null);
   const [unreachable, setUnreachable] = useState(false);
@@ -72,7 +74,15 @@ export default function Lobby() {
       setUnreachable(false);
       const local = getState().profile;
       // A phone that has just been signed in to has no name yet: it takes the account's name and seat colour.
-      if (local.name === "" && mine.name !== "") update({ profile: { name: mine.name, avatar: mine.avatar } });
+      // The character and the picture always come from the account, so every phone shows the same face.
+      const fresh = local.name === "" && mine.name !== "";
+      const next = {
+        name: fresh ? mine.name : local.name,
+        avatar: fresh ? mine.avatar : local.avatar,
+        look: mine.look ?? local.look ?? null,
+        photoUrl: mine.photoUrl ?? null,
+      };
+      if (JSON.stringify(next) !== JSON.stringify({ look: null, photoUrl: null, ...local })) update({ profile: next });
     } catch {
       setUnreachable(true);
       // The table screens report a server that cannot be reached; the lobby stays usable.
@@ -104,6 +114,22 @@ export default function Lobby() {
     backgroundColor: c.primary,
     opacity: 0.55 - (pulse.value - 1) * 6,
     transform: [{ scaleX: pulse.value }, { scaleY: 1 + (pulse.value - 1) * 3 }],
+  }));
+
+  // A band of light crosses the Play button every few seconds, like a polished brass plate catching the lamps.
+  const sweep = useSharedValue(0);
+  useEffect(() => {
+    sweep.value = withRepeat(withSequence(withTiming(1, { duration: 1100, easing: Easing.inOut(Easing.quad) }), withTiming(1, { duration: 2200 }), withTiming(0, { duration: 0 })), -1);
+  }, [sweep]);
+  const sheen = useAnimatedStyle(() => ({
+    position: "absolute" as const,
+    top: -20,
+    bottom: -20,
+    width: 46,
+    left: 0,
+    backgroundColor: c.spot,
+    opacity: 0.45,
+    transform: [{ translateX: -80 + sweep.value * (win.width + 120) }, { rotate: "18deg" }],
   }));
 
   if (loading) return <View className="flex-1 bg-background" />;
@@ -142,7 +168,7 @@ export default function Lobby() {
               onPress={() => go("/profile")}
               className="min-h-[56px] flex-1 flex-row items-center gap-item active:opacity-70"
             >
-              <Avatar name={name} hue={s.profile.avatar} size={52} level={lv.level} />
+              <Avatar name={name} look={s.profile.look} photo={s.profile.photoUrl} hue={s.profile.avatar} size={60} level={lv.level} />
               <View className="flex-1">
                 <Text numberOfLines={1} className="text-[17px] font-semibold">
                   {name}
@@ -173,7 +199,7 @@ export default function Lobby() {
             <View className="min-h-[44px] flex-1 flex-row items-center justify-between rounded-control bg-card px-item">
               <Text className="text-[13px] text-muted-foreground">Online</Text>
               {me ? (
-                <Coins amount={me.coins} size={17} />
+                <Coins amount={me.coins} size={17} kind="real" />
               ) : unreachable || !backend ? (
                 <Text className="text-[13px] text-muted-foreground">Not reachable</Text>
               ) : (
@@ -185,19 +211,29 @@ export default function Lobby() {
           <View className={wide ? "mt-inset flex-row items-center gap-group" : ""}>
             <View style={{ height: wide ? 170 : Math.max(250, win.height - 560) }} className={wide ? "flex-1 justify-center" : "mt-inset justify-end"}>
               <Image
-                source={require("../assets/pot.jpg")}
+                source={require("../assets/casino.jpg")}
                 style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: 20 }}
                 contentFit="cover"
-                contentPosition="top"
+                contentPosition="center"
                 transition={200}
-                accessibilityLabel="A brass pot of coins on green baize"
+                accessibilityLabel="A card table with cards, chips and gold coins in a casino hall under chandeliers"
               />
+              <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: 20, borderWidth: 2, borderColor: c.primary }} />
+              {/* A row of marquee bulbs along the top of the hall. */}
+              <View pointerEvents="none" accessible={false} style={{ position: "absolute", left: 14, right: 14, top: 10 }} className="flex-row justify-between">
+                {Array.from({ length: 15 }, (_, i) => (
+                  <View
+                    key={i}
+                    style={{ width: 7, height: 7, borderRadius: 7, backgroundColor: (i + beat) % 2 === 0 ? c.goldLight : c.goldDeep, opacity: (i + beat) % 2 === 0 ? 1 : 0.6 }}
+                  />
+                ))}
+              </View>
               <LinearGradient
                 colors={[`${c.background}00`, c.background]}
-                style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: wide ? 110 : 150 }}
+                style={{ position: "absolute", left: 2, right: 2, bottom: 2, height: wide ? 110 : 140, borderBottomLeftRadius: 18, borderBottomRightRadius: 18 }}
               />
               <Animated.View entering={FadeInDown.duration(380)} style={{ alignItems: "center" }}>
-                <RNText style={{ fontFamily: font.display, fontSize: 64, lineHeight: 70, letterSpacing: 2 }} className="text-foreground">
+                <RNText style={{ fontFamily: font.display, fontSize: 64, lineHeight: 70, letterSpacing: 2, color: c.goldLight }}>
                   VAULT 40
                 </RNText>
               </Animated.View>
@@ -210,8 +246,10 @@ export default function Lobby() {
                   accessibilityRole="button"
                   accessibilityLabel="Play"
                   onPress={() => go("/play")}
-                  className="min-h-[84px] items-center justify-center rounded-hero border-2 border-foreground bg-primary active:opacity-80"
+                  className="min-h-[84px] items-center justify-center overflow-hidden rounded-hero border-2 border-foreground bg-primary active:opacity-80"
                 >
+                  <LinearGradient colors={[c.goldLight, c.primary, c.goldDeep]} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />
+                  <Animated.View pointerEvents="none" style={sheen} />
                   <RNText style={{ fontFamily: font.display, fontSize: 44, lineHeight: 50, letterSpacing: 4 }} className="text-primary-foreground">
                     PLAY
                   </RNText>

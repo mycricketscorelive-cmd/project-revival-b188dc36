@@ -3,7 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, Text as RNText, useWindowDimensions, View } from "react-native";
 import Animated, { Easing, useSharedValue, withTiming, ZoomIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 
+import { CoinBurst } from "@/components/game/CoinBurst";
 import { Coins } from "@/components/game/Coins";
 import { restAngle, SpinWheel } from "@/components/game/SpinWheel";
 import { useNow } from "@/components/native";
@@ -14,13 +16,14 @@ import { SPIN_PRIZES, spinsLeft } from "@/lib/rewards";
 import { sound } from "@/lib/sound";
 import { rollSpin, useStore } from "@/lib/store";
 import { useSession } from "@/lib/supabase-auth";
-import { font, space } from "@/lib/theme";
+import { font, space, useThemeColors } from "@/lib/theme";
 
 const SPIN_MS = 4200;
 
 /** The prize wheel: one free spin a day, and one more from each Vault chest. */
 export default function Spin() {
   const insets = useSafeAreaInsets();
+  const c = useThemeColors();
   const win = useWindowDimensions();
   const s = useStore();
   const now = useNow("minute").getTime();
@@ -37,7 +40,7 @@ export default function Spin() {
 
   const spins = spinsLeft(s.rewards, now);
   const wide = win.width > win.height;
-  const size = Math.round(Math.min(wide ? win.height - 150 : win.width - 56, 340));
+  const size = Math.round(Math.min(wide ? win.height - 130 : win.width - 32, 380));
 
   const spin = () => {
     if (spinning) return;
@@ -112,7 +115,20 @@ export default function Spin() {
         ]}
       >
         <View className={wide ? "flex-1 flex-row items-center justify-center gap-group" : "flex-1 items-center gap-inset"}>
-          <SpinWheel prizes={SPIN_PRIZES} turn={turn} size={size} />
+          <View style={{ width: size, height: size + 16 }}>
+            {/* A spotlight on the wall behind the wheel. */}
+            <Svg width={size * 1.5} height={size * 1.5} style={{ position: "absolute", left: -size * 0.25, top: -size * 0.25 + 16 }} pointerEvents="none">
+              <Defs>
+                <RadialGradient id="glow" cx="50%" cy="50%" r="50%">
+                  <Stop offset="0.55" stopColor={c.primary} stopOpacity={spinning || prize !== null ? 0.5 : 0.28} />
+                  <Stop offset="1" stopColor={c.primary} stopOpacity={0} />
+                </RadialGradient>
+              </Defs>
+              <Rect width={size * 1.5} height={size * 1.5} fill="url(#glow)" />
+            </Svg>
+            <SpinWheel prizes={SPIN_PRIZES} turn={turn} size={size} spinning={spinning} />
+            {prize !== null ? <CoinBurst key={turned.current} reach={size * 0.6} count={prize >= 250 ? 28 : 16} /> : undefined}
+          </View>
           {side}
         </View>
       </ScrollView>

@@ -3,7 +3,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Text, View } from "react-native";
 import { SvgXml } from "react-native-svg";
 
-import { type LooseLook, lookSvg } from "@/lib/avatar";
+import { type LooseLook, lookSvg, seededLook } from "@/lib/avatar";
 import { avatarHues, font, useThemeColors } from "@/lib/theme";
 
 export type FaceLike = { look?: LooseLook | null | undefined; photo?: string | null | undefined };
@@ -37,15 +37,12 @@ export function Avatar({ name, look, photo, hue = 0, size = 48, level, lit }: Av
         <View style={{ width: inner, height: inner, borderRadius: inner, overflow: "hidden", backgroundColor: tint }} className="items-center justify-center">
           {photo ? (
             <Image source={{ uri: photo }} style={{ width: inner, height: inner }} contentFit="cover" transition={150} accessibilityLabel={`${name}'s picture`} />
-          ) : look ? (
-            // The artwork is a half-length figure: drawn a little large and low, the face fills the ring.
-            <View style={{ marginTop: inner * 0.1 }}>
-              <SvgXml xml={lookSvg(look)} width={inner * 1.12} height={inner * 1.12} />
-            </View>
           ) : (
-            <Text allowFontScaling={false} style={{ fontFamily: font.display, fontSize: size * 0.5, lineHeight: size * 0.6 }} className="text-background">
-              {(name.trim()[0] ?? "P").toUpperCase()}
-            </Text>
+            // The artwork is a half-length figure: drawn a little large and low, the face fills the ring.
+            // A player who has not built a character yet gets one made from their name.
+            <View style={{ marginTop: inner * 0.1 }}>
+              <SvgXml xml={lookSvg(look ?? seededLook(name))} width={inner * 1.12} height={inner * 1.12} />
+            </View>
           )}
         </View>
       </LinearGradient>

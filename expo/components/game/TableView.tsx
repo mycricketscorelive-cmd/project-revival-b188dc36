@@ -1,8 +1,10 @@
 import { Stack } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { type ReactNode, useEffect, useState } from "react";
-import { Pressable, ScrollView, Text as RNText, View } from "react-native";
-import Animated, { ZoomIn } from "react-native-reanimated";
+import { LinearGradient } from "expo-linear-gradient";
+import { Pressable, ScrollView, StyleSheet, Text as RNText, useWindowDimensions, View } from "react-native";
+import Svg, { Circle } from "react-native-svg";
+import Animated, { Easing, FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming, ZoomIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Coins } from "@/components/game/Coins";
@@ -10,11 +12,13 @@ import { Rail } from "@/components/game/Rail";
 import { Tile } from "@/components/game/Tile";
 import { Countdown, HeaderActions } from "@/components/native";
 import type { HeaderMenuItem } from "@/components/native/types";
+import { RollingNumber } from "@/components/ui/RollingNumber";
 import { Text } from "@/components/ui/Text";
 import { currentSeat, legalFor, type Match, type R6Choice } from "@/lib/game/match";
 import { type Action, bucketOdds, BUCKETS, MAIN_ROUNDS, type Outcome, roundClockwise, SPECIALS, squeezeStake } from "@/lib/game/rules";
 import { tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
+import { sound } from "@/lib/sound";
 import { symbolProps } from "@/lib/symbols";
 import { font, space, useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -80,34 +84,240 @@ function Chip({ label, selected, onPress }: { label: string; selected?: boolean;
   );
 }
 
-function Seats({ m, active, hue, gone }: { m: Match; active: number; hue: string; gone: boolean[] }) {
+type Point = { x: number; y: number };
+
+/** Where each seat sits around the felt, the player at the bottom and the rest in turn around the rail. */
+function seatPoints(n: number, w: number, h: number): Point[] {
+  const rx = w / 2 - 42;
+  const ry = h / 2 - 54;
+  return Array.from({ length: n }, (_, i) => {
+    const angle = Math.PI / 2 + (2 * Math.PI * i) / n;
+    return { x: w / 2 + rx * Math.cos(angle), y: h / 2 + ry * Math.sin(angle) };
+  });
+}
+
+const AVATAR = 46;
+const RING = 58;
+/** The avatar's centre, measured from the seat's own anchor point. */
+const AVATAR_LIFT = 22;
+
+/** Something small that travels across the felt once: a dealt card or a coin. */
+function Flight({ from, to, delay = 0, duration = 420, children }: { from: Point; to: Point; delay?: number; duration?: number; children: ReactNode }) {
+  const p = useSharedValue(0);
+  useEffect(() => {
+    p.value = withDelay(delay, withTiming(1, { duration, easing: Easing.out(Easing.cubic) }));
+  }, [delay, duration, p]);
+  const style = useAnimatedStyle(() => ({
+    position: "absolute" as const,
+    left: 0,
+    top: 0,
+    opacity: p.value <= 0 ? 0 : p.value > 0.85 ? (1 - p.value) / 0.15 : 1,
+    transform: [
+      { translateX: from.x + (to.x - from.x) * p.value },
+      { translateY: from.y + (to.y - from.y) * p.value },
+      { rotate: `${p.value * 180}deg` },
+    ],
+  }));
   return (
-    <View className="flex-row flex-wrap justify-center gap-y-item">
-      {m.seats.map((seat, i) => (
-        <View key={i} style={{ width: `${100 / Math.min(m.seats.length, 5)}%` }} className="items-center gap-inline">
-          <View
-            style={i === 0 && i !== active ? { backgroundColor: hue } : undefined}
-            className={cn(
-              "h-[44px] w-[44px] items-center justify-center rounded-full",
-              i === active ? "bg-primary" : "bg-secondary",
-            )}
-          >
-            <RNText
-              style={{ fontFamily: font.display, fontSize: 22 }}
-              className={i === active ? "text-primary-foreground" : i === 0 ? "text-background" : "text-foreground"}
-            >
-              {seat.name[0].toUpperCase()}
-            </RNText>
-          </View>
-          <Text numberOfLines={1} className={cn("text-[13px]", i === active ? "font-semibold text-foreground" : "text-muted-foreground")}>
-            {seat.name}
-          </Text>
-          {gone[i] ? <Text className="text-[13px] text-muted-foreground">Left</Text> : <Coins amount={seat.stack} size={17} />}
+    <Animated.View pointerEvents="none" style={style}>
+      {children}
+    </Animated.View>
+  );
+}
+
+function Chip() {
+  const c = useThemeColors();
+  return <View style={{ width: 16, height: 16, borderRadius: 16, marginLeft: -8, marginTop: -8, backgroundColor: c.chip, borderColor: c.foreground, borderWidth: 2 }} />;
+}
+
+/** The time a seat has left, drawn as a ring that empties around the player whose turn it is. */
+function TimerRing({ endsAt, total }: { endsAt: number; total: number }) {
+  const c = useThemeColors();
+  const [left, setLeft] = useState(() => Math.max(0, endsAt - Date.now()));
+  useEffect(() => {
+    setLeft(Math.max(0, endsAt - Date.now()));
+    const t = setInterval(() => setLeft(Math.max(0, endsAt - Date.now())), 100);
+    return () => clearInterval(t);
+  }, [endsAt]);
+  const r = (RING - 6) / 2;
+  const round = 2 * Math.PI * r;
+  const share = Math.min(1, left / total);
+  return (
+    <Svg width={RING} height={RING} accessible={false}>
+      <Circle cx={RING / 2} cy={RING / 2} r={r} stroke={c.border} strokeWidth={4} fill="none" />
+      <Circle
+        cx={RING / 2}
+        cy={RING / 2}
+        r={r}
+        stroke={share < 0.25 ? c.destructive : c.primary}
+        strokeWidth={4}
+        strokeLinecap="round"
+        fill="none"
+        strokeDasharray={`${round} ${round}`}
+        strokeDashoffset={round * (1 - share)}
+        transform={`rotate(-90 ${RING / 2} ${RING / 2})`}
+      />
+    </Svg>
+  );
+}
+
+/** The brass ring that travels from seat to seat as the turn passes. */
+function TurnRing({ at, clock }: { at: Point | undefined; clock: TableClock | null }) {
+  const c = useThemeColors();
+  const x = useSharedValue(at?.x ?? 0);
+  const y = useSharedValue(at?.y ?? 0);
+  const shown = useSharedValue(at ? 1 : 0);
+  useEffect(() => {
+    shown.value = withTiming(at ? 1 : 0, { duration: 180 });
+    if (!at) return;
+    x.value = withSpring(at.x, { damping: 16, stiffness: 140 });
+    y.value = withSpring(at.y, { damping: 16, stiffness: 140 });
+  }, [at?.x, at?.y, shown, x, y]); // eslint-disable-line react-hooks/exhaustive-deps
+  const style = useAnimatedStyle(() => ({
+    position: "absolute" as const,
+    left: 0,
+    top: 0,
+    width: RING,
+    height: RING,
+    opacity: shown.value,
+    transform: [{ translateX: x.value - RING / 2 }, { translateY: y.value - AVATAR_LIFT - RING / 2 }],
+  }));
+  return (
+    <Animated.View pointerEvents="none" style={style}>
+      {clock ? (
+        <TimerRing endsAt={clock.endsAt} total={clock.total} />
+      ) : (
+        <View style={{ width: RING, height: RING, borderRadius: RING, borderWidth: 4, borderColor: c.primary }} />
+      )}
+    </Animated.View>
+  );
+}
+
+function SeatMark({ m, i, at, active, hue, gone }: { m: Match; i: number; at: Point; active: boolean; hue: string; gone: boolean }) {
+  const seat = m.seats[i];
+  // Another player's cards stay face down until their bet turns them over.
+  const open = i === 0 || (seat.last !== undefined && seat.last.type !== "skip");
+  const cards =
+    m.phase === "toss" ? (
+      <Tile value={seat.toss} size="xs" tone={i === m.tossWinner ? "brass" : "ivory"} />
+    ) : seat.hand && (m.phase === "turn" || m.phase === "result") ? (
+      <Animated.View key={`hand-${m.round}`} entering={FadeIn.delay(260 + i * 140).duration(160)} className="flex-row">
+        <View style={{ transform: [{ rotate: "-8deg" }] }}>
+          <Tile value={open ? seat.hand[0] : undefined} size="xs" />
         </View>
-      ))}
+        <View style={{ marginLeft: -6, transform: [{ rotate: "8deg" }] }}>
+          <Tile value={open ? seat.hand[1] : undefined} size="xs" />
+        </View>
+      </Animated.View>
+    ) : undefined;
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${i === 0 ? "You" : seat.name}, ${gone ? "left the table" : `${seat.stack} coins`}${active ? ", playing now" : ""}`}
+      style={{ position: "absolute", left: at.x - 44, top: at.y - AVATAR_LIFT - AVATAR / 2, width: 88, opacity: gone ? 0.45 : 1 }}
+      className="items-center"
+    >
+      <View
+        style={{ width: AVATAR, height: AVATAR, borderRadius: AVATAR, ...(i === 0 ? { backgroundColor: hue } : {}) }}
+        className={cn("items-center justify-center", i === 0 ? "" : "bg-secondary")}
+      >
+        <RNText allowFontScaling={false} style={{ fontFamily: font.display, fontSize: 24, lineHeight: 28 }} className={i === 0 ? "text-background" : "text-foreground"}>
+          {(seat.name[0] ?? "P").toUpperCase()}
+        </RNText>
+      </View>
+      <View style={{ marginTop: -14, minHeight: 33 }} className="items-center justify-end">
+        {cards}
+      </View>
+      <View className={cn("mt-[2px] items-center rounded-control px-[6px] py-[2px]", active ? "bg-primary" : "bg-background/85")}>
+        <Text numberOfLines={1} className={cn("text-[12px] font-semibold", active ? "text-primary-foreground" : "text-foreground")}>
+          {i === 0 ? "You" : seat.name}
+        </Text>
+        {gone ? (
+          <Text className={cn("text-[12px]", active ? "text-primary-foreground" : "text-muted-foreground")}>Left</Text>
+        ) : (
+          <Coins amount={seat.stack} size={13} className={active ? "text-primary-foreground" : undefined} />
+        )}
+      </View>
     </View>
   );
 }
+
+/** The oval table: a wooden rail around green felt, seats on the rail, the pot and the cards in play in the middle. */
+function Felt({
+  m,
+  height,
+  active,
+  hue,
+  gone,
+  clock,
+  children,
+}: {
+  m: Match;
+  height: number;
+  active: number;
+  hue: string;
+  gone: boolean[];
+  clock: TableClock | null;
+  children: ReactNode;
+}) {
+  const c = useThemeColors();
+  const [w, setW] = useState(0);
+  const points = w > 0 ? seatPoints(m.seats.length, w, height) : [];
+  const centre = { x: w / 2, y: height / 2 };
+  const outcome = m.phase === "result" ? m.result?.outcome : undefined;
+  const bet = outcome && outcome.type !== "skip" ? outcome : undefined;
+  const from = points[active];
+  return (
+    <View style={{ height }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      <View
+        style={{ position: "absolute", left: 22, right: 22, top: 26, bottom: 30, borderRadius: 999, backgroundColor: c.railDeep, padding: 4 }}
+      >
+        <View style={{ flex: 1, borderRadius: 999, backgroundColor: c.rail, padding: 9 }}>
+          <LinearGradient colors={[c.felt, c.feltDeep]} style={{ flex: 1, borderRadius: 999, borderWidth: 1, borderColor: c.railDeep }} />
+        </View>
+      </View>
+      <View style={StyleSheet.absoluteFill} className="items-center justify-center" pointerEvents="box-none">
+        {children}
+      </View>
+      {points.map((at, i) => (
+        <SeatMark key={i} m={m} i={i} at={at} active={i === active} hue={hue} gone={!!gone[i]} />
+      ))}
+      {w > 0 ? <TurnRing at={points[active]} clock={m.phase === "turn" ? clock : null} /> : undefined}
+      {w > 0 && m.round >= 1 && (m.phase === "turn" || m.phase === "result") ? (
+        <View key={`deal-${m.round}`} style={StyleSheet.absoluteFill} pointerEvents="none">
+          {points.flatMap((at, i) =>
+            [0, 1].map((k) => (
+              <Flight key={`${i}-${k}`} from={centre} to={{ x: at.x, y: at.y }} delay={i * 140 + k * 70} duration={360}>
+                <View style={{ marginLeft: -12, marginTop: -16 }}>
+                  <Tile size="xs" flip={false} />
+                </View>
+              </Flight>
+            )),
+          )}
+        </View>
+      ) : undefined}
+      {w > 0 && bet && from ? (
+        <View key={`chips-${m.round}-${m.turn}`} style={StyleSheet.absoluteFill} pointerEvents="none">
+          {[0, 1, 2].map((k) => (
+            <Flight key={`in-${k}`} from={{ x: from.x, y: from.y - AVATAR_LIFT }} to={{ x: centre.x, y: centre.y - 50 }} delay={k * 80} duration={420}>
+              <Chip />
+            </Flight>
+          ))}
+          {bet.won
+            ? [0, 1, 2, 3, 4].map((k) => (
+                <Flight key={`out-${k}`} from={{ x: centre.x, y: centre.y - 50 }} to={{ x: from.x, y: from.y - AVATAR_LIFT }} delay={760 + k * 70} duration={480}>
+                  <Chip />
+                </Flight>
+              ))
+            : undefined}
+        </View>
+      ) : undefined}
+    </View>
+  );
+}
+
+/** How long the seat whose turn it is has, for the ring around it. */
+export type TableClock = { endsAt: number; total: number };
 
 export type TableMenuItem = HeaderMenuItem;
 
@@ -118,6 +328,10 @@ export interface TableViewProps {
   hue: string;
   /** When the player's turn or showdown pick runs out. */
   deadline: Date | null;
+  /** The clock of whoever is playing now, the player or anyone else. */
+  clock?: TableClock | null;
+  /** Shows the chance of landing a bet on the player's turn. */
+  hints?: boolean;
   onAct: (action: Action) => void;
   onLock: (choice: R6Choice) => void;
   /** Runs when the countdown ends. */
@@ -134,7 +348,7 @@ export interface TableViewProps {
 }
 
 /** The table itself: seats, pot, tiles and the player's controls. Practice and city tables both draw it. */
-export function TableView({ m, hue, deadline, onAct, onLock, onTimeout, onDeal, locked = null, gone = [], menu, footer }: TableViewProps) {
+export function TableView({ m, hue, deadline, onAct, onLock, onTimeout, onDeal, clock = null, hints = true, locked = null, gone = [], menu, footer }: TableViewProps) {
   const insets = useSafeAreaInsets();
   const c = useThemeColors();
   const [stake, setStake] = useState(4);

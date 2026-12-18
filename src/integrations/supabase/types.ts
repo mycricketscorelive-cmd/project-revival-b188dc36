@@ -122,6 +122,7 @@ export type Database = {
           avatar: number
           coins: number
           created_at: string
+          figure_path: string | null
           id: string
           look: Json | null
           name: string
@@ -135,6 +136,7 @@ export type Database = {
           avatar?: number
           coins?: number
           created_at?: string
+          figure_path?: string | null
           id: string
           look?: Json | null
           name?: string
@@ -147,6 +149,7 @@ export type Database = {
           avatar?: number
           coins?: number
           created_at?: string
+          figure_path?: string | null
           id?: string
           look?: Json | null
           name?: string

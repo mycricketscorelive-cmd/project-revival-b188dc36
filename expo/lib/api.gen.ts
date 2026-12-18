@@ -167,6 +167,7 @@ export interface GetMeOutput {
     [k: string]: string | undefined;
   } | null;
   photoUrl?: string | null;
+  figureUrl?: string | null;
   artLeft?: number;
 }
 export function getMe(): Promise<GetMeOutput> {
@@ -414,8 +415,9 @@ export interface MakeAvatarArtInput {
 export interface MakeAvatarArtOutput {
   photoUrl: string;
   left: number;
+  figureUrl?: string | null;
 }
-/** Redraws the caller's own photo as a game-style portrait and makes it their picture. A few a day. */
+/** Repaints the caller's own photo as a game portrait and a full-length lobby character. A few a day. */
 export function makeAvatarArt(input: MakeAvatarArtInput): Promise<MakeAvatarArtOutput> {
   return api.post<MakeAvatarArtOutput>(`/api/public/avatar-art`, input);
 }

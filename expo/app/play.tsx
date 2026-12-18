@@ -8,11 +8,12 @@ import { Text } from "@/components/ui/Text";
 import { impact } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { sound } from "@/lib/sound";
+import { update } from "@/lib/store";
 import { useSession } from "@/lib/supabase-auth";
 import { symbolProps } from "@/lib/symbols";
 import { font, space, useThemeColors } from "@/lib/theme";
 
-const MODES: { id: string; title: string; detail: string; icon: SFSymbol; href: "/custom" | { pathname: "/cities"; params: { mode: "ai" | "online" } } }[] = [
+const MODES: { id: "ai" | "online" | "custom"; title: string; detail: string; icon: SFSymbol; href: "/custom" | { pathname: "/cities"; params: { mode: "ai" | "online" } } }[] = [
   { id: "ai", title: "PLAY WITH AI", detail: "Computer opponents at a city table", icon: "gamecontroller.fill", href: { pathname: "/cities", params: { mode: "ai" } } },
   { id: "online", title: "ONLINE", detail: "Real players at a city table", icon: "globe", href: { pathname: "/cities", params: { mode: "online" } } },
   { id: "custom", title: "FRIENDS", detail: "Your own table: pick the rules, share a code", icon: "person.3.fill", href: "/custom" },
@@ -43,7 +44,7 @@ export default function Play() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`${mode.title}. ${mode.detail}`}
-              onPress={() => (impact(), sound.tap(), router.push(mode.href))}
+              onPress={() => (impact(), sound.tap(), update({ lastMode: mode.id }), router.push(mode.href))}
               className={`min-h-[104px] flex-row items-center gap-inset rounded-card p-inset active:opacity-80 ${i === 0 ? "bg-primary" : "bg-card"}`}
             >
               <View className={`h-[56px] w-[56px] items-center justify-center rounded-full ${i === 0 ? "bg-primary-foreground/15" : "bg-secondary"}`}>

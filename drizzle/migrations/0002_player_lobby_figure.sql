@@ -1,0 +1,1 @@
+ALTER TABLE public.profiles ADD COLUMN figure_path text;

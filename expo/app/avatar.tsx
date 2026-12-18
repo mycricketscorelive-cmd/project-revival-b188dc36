@@ -11,7 +11,10 @@ import { SegmentedControl } from "@/components/native";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { ApiError, makeAvatarArt, removeAvatarPhoto, setAvatarPhoto, updateMe } from "@/lib/api.gen";
+import { Image } from "expo-image";
+
 import { cleanLook, type Look, NONE, PARTS, randomLook } from "@/lib/avatar";
+import { FIGURES, figureFor, STAND } from "@/lib/figures";
 import { impact, success, tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { photoPickerAvailable, pickPhoto } from "@/lib/photo";
@@ -23,9 +26,9 @@ import { font, space, useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 const STYLES = [
+  { id: "game", label: "Battle hero" },
+  { id: "casino", label: "High roller" },
   { id: "anime", label: "Anime" },
-  { id: "game", label: "Game hero" },
-  { id: "real", label: "Studio" },
 ] as const;
 
 /** The character workshop: build a face part by part, or use a photo, or have a photo redrawn as game art. */
@@ -41,7 +44,8 @@ export default function AvatarMaker() {
   const [tab, setTab] = useState<"character" | "photo">(s.profile.photoUrl ? "photo" : "character");
   const [look, setLook] = useState<Look>(() => cleanLook(s.profile.look));
   const [part, setPart] = useState(PARTS[1]!.key);
-  const [style, setStyle] = useState<(typeof STYLES)[number]["id"]>("anime");
+  const [style, setStyle] = useState<(typeof STYLES)[number]["id"]>("game");
+  const [stand, setStand] = useState<string>(() => figureFor(s.profile.look, s.profile.name || "Player").id);
   const [busy, setBusy] = useState<"save" | "photo" | "art" | null>(null);
   const [artLeft, setArtLeft] = useState<number | null>(null);
 
@@ -63,10 +67,12 @@ export default function AvatarMaker() {
     if (busy) return;
     setBusy("save");
     try {
-      await updateMe({ look });
+      // The figure that stands in the lobby is saved with the character's parts.
+      const saved = { ...look, [STAND]: stand };
+      await updateMe({ look: saved });
       // A character replaces a picture, so the table shows what was just built.
       if (s.profile.photoUrl) await removeAvatarPhoto();
-      update({ profile: { ...s.profile, look, photoUrl: null } });
+      update({ profile: { ...s.profile, look: saved, photoUrl: null, figureUrl: null } });
       success();
       sound.win();
       router.back();
@@ -91,12 +97,12 @@ export default function AvatarMaker() {
     try {
       if (art) {
         const made = await makeAvatarArt({ image, style });
-        update({ profile: { ...s.profile, photoUrl: made.photoUrl } });
+        update({ profile: { ...s.profile, photoUrl: made.photoUrl, figureUrl: made.figureUrl ?? null } });
         setArtLeft(made.left);
         sound.jackpot();
       } else {
-        const saved = await setAvatarPhoto({ image });
-        update({ profile: { ...s.profile, photoUrl: saved.photoUrl } });
+        const kept = await setAvatarPhoto({ image });
+        update({ profile: { ...s.profile, photoUrl: kept.photoUrl, figureUrl: null } });
         sound.win();
       }
       success();
@@ -114,7 +120,7 @@ export default function AvatarMaker() {
     setBusy("photo");
     try {
       await removeAvatarPhoto();
-      update({ profile: { ...s.profile, photoUrl: null } });
+      update({ profile: { ...s.profile, photoUrl: null, figureUrl: null } });
       setTab("character");
     } catch {
       toast.show({ message: "The picture could not be removed. Try again." });
@@ -130,7 +136,7 @@ export default function AvatarMaker() {
         <Bulbs width={stage + 36} height={stage + 36} rx={stage / 2 + 12} ry={stage / 2 + 12} count={28} beat={beat} size={3} />
         {busy === "art" || busy === "photo" ? (
           <View style={{ width: stage, height: stage, borderRadius: stage }} className="items-center justify-center bg-muted">
-            <Text className="px-inset text-center text-[15px] text-muted-foreground">{busy === "art" ? "Painting your portrait. This takes up to a minute." : "Saving your picture"}</Text>
+            <Text className="px-inset text-center text-[15px] text-muted-foreground">{busy === "art" ? "Painting your portrait and your lobby character. This takes up to a minute." : "Saving your picture"}</Text>
           </View>
         ) : (
           <Avatar name={name} look={look} photo={showsPhoto ? s.profile.photoUrl : null} hue={s.profile.avatar} size={stage} />
@@ -141,6 +147,26 @@ export default function AvatarMaker() {
 
   const character = (
     <View className="gap-item">
+      <View className="gap-stack rounded-card bg-card p-item">
+        <Text className="text-[15px] font-semibold">Standing in your lobby</Text>
+        <View className="flex-row gap-stack">
+          {FIGURES.map((f) => (
+            <Pressable
+              key={f.id}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: stand === f.id }}
+              accessibilityLabel={f.label}
+              onPress={() => (tick(), setStand(f.id))}
+              className={cn("flex-1 items-center rounded-control border-2 bg-secondary pt-inline active:opacity-70", stand === f.id ? "border-primary" : "border-transparent")}
+            >
+              <Image source={f.source} style={{ width: 56, height: 84 }} contentFit="contain" />
+              <Text numberOfLines={1} className="py-inline text-[12px] text-muted-foreground">
+                {f.label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.stack }}>
         {PARTS.map((p) => (
           <Pressable
@@ -208,7 +234,7 @@ export default function AvatarMaker() {
           TURN A PHOTO INTO GAME ART
         </RNText>
         <Text className="text-[15px] text-muted-foreground">
-          Pick a clear photo of your face and it is redrawn as a portrait in the style you choose.
+          Pick a clear photo of your face. It is painted as a game portrait that keeps your own face, and as the character standing in your lobby.
           {artLeft !== null ? ` ${artLeft} left today.` : " Three a day."}
         </Text>
         <SegmentedControl<(typeof STYLES)[number]["id"]> options={STYLES.map((x) => ({ label: x.label, value: x.id }))} value={style} onChange={(v) => (tick(), setStyle(v))} />

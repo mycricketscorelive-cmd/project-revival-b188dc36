@@ -800,6 +800,12 @@
               "null"
             ]
           },
+          "figureUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "artLeft": {
             "type": "number"
           }
@@ -2030,7 +2036,7 @@
       "method": "POST",
       "path": "/api/public/avatar-art",
       "file": "src/routes/api/public/avatar-art.ts",
-      "summary": "Redraws the caller's own photo as a game-style portrait and makes it their picture. A few a day.",
+      "summary": "Repaints the caller's own photo as a game portrait and a full-length lobby character. A few a day.",
       "public": false,
       "input": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -2060,6 +2066,12 @@
           },
           "left": {
             "type": "number"
+          },
+          "figureUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -3271,16 +3283,16 @@
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
     "src/lib/api-schemas/table.ts": "sha256:78495e0ffd9ba498983329f7946caff11463d7cc2306ea4ae94ce7b4f209c103",
-    "src/lib/faces.server.ts": "sha256:02f6d9f675b313a1e7cb085a8e4e7f31b94b49c241f6084f498101590d2d3877",
+    "src/lib/faces.server.ts": "sha256:01ab4bb713f0fe0e67499d0a5a115a91d1556c9be433c6ad880876df21d776e0",
     "src/lib/online-tables.server.ts": "sha256:1e16648d8d40a535d44acadaacb6029f03586c91dd17ab91f8f585046bafe8be",
     "src/lib/rules-guide.server.ts": "sha256:5b5a819e1bbaac4c7aafd0fa3c28fed4d574cf07f4a4ee32a9fe564ef9577fb4",
     "src/lib/supabase-auth-api.server.ts": "sha256:c86f204e028cd834405e3e73045f139f12f423650c89774eb2a4857ccac9904e",
-    "src/routes/api/public/avatar-art.ts": "sha256:6eb3653f8fd3913f1d7aa4b09dc7b0a7fe3d9e4bcbd54ba68bb0fd4c1f977ab7",
-    "src/routes/api/public/avatar-photo.ts": "sha256:7073a89fcc4d5c166b0e02488577c9fc04985e7443406f31f05720bed15874c4",
+    "src/routes/api/public/avatar-art.ts": "sha256:f895b4aca9aeabb5ea7e4b00262730521c6089ec9d2f95e013d6d8629a2a3d67",
+    "src/routes/api/public/avatar-photo.ts": "sha256:432cee8994d96fd58acfb02a2b0b8c8cb69eac5d810ce5eedf7eb5e57f2be1f3",
     "src/routes/api/public/cities.ts": "sha256:4628df6e63f077726d5d28ba87be874d0d9894cfc3c04bc9c1af634efddc9fa7",
     "src/routes/api/public/friends-join.ts": "sha256:6f26fc6df7351b10760f138a1f04e51b75b56004d3fe060bda2b64b4fae73378",
     "src/routes/api/public/friends.ts": "sha256:18401a2d9eb5f7769b8f7a4e50b55420647e83da60772e795edf5637b6ee5183",
-    "src/routes/api/public/me.ts": "sha256:17f557615e6a696805d9d78d133df2c2fad9f57f5fe6793c4f0e8836150214fb",
+    "src/routes/api/public/me.ts": "sha256:398bdf52de12b57955c43ec4ee496b7f3cd3f13fc4dc34fb290c8da2e314949f",
     "src/routes/api/public/rules-ask.ts": "sha256:0a9b839f15bff47aae364854691b51ceeec5506e4a8c3c402401247f208db5aa",
     "src/routes/api/public/table-act.ts": "sha256:50d11c2f6604e2c5b36c321a63cf0ad6a044653d0626f67ec8201fe57106d041",
     "src/routes/api/public/table-join.ts": "sha256:4125a5dbcebd436962a7bc317c538454b80b1dd07d20c44fee2ec25a3f12c3fb",

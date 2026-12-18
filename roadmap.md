@@ -13,3 +13,4 @@ Open:
 - Choosing a photo for the avatar needs the phone app rebuilt and reopened; until then the photo buttons say so and the character builder works.
 - Friends tables, pictures and AI portraits reach an installed phone only after the project is published again.
 - A rematch button for friends tables (the host opens a new table and shares a new code for now).
+- The lobby character is a painted picture that breathes, not a moving 3D model; a 3D character is not started.

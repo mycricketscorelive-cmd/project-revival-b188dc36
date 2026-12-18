@@ -173,6 +173,7 @@ export default function Lobby() {
   const figureHeight = wide ? win.height - barHeight - insets.top - 38 : Math.min(win.height - barHeight - top - 170, (win.width - 40) * 1.5);
   const figureWidth = (figureHeight * 2) / 3;
   const stock = figureFor(s.profile.look, name);
+  const settled = !!me || unreachable || !backend;
 
   return (
     <View className="flex-1 bg-background">
@@ -201,13 +202,16 @@ export default function Lobby() {
           style={{ position: "absolute", bottom: -figureWidth * 0.045, left: figureWidth * 0.12, right: figureWidth * 0.12, height: figureWidth * 0.16, borderRadius: figureWidth, backgroundColor: c.shadow, opacity: 0.55 }}
         />
         <Animated.View style={[{ width: figureWidth, height: figureHeight }, breathing]}>
-          <Image
-            source={s.profile.figureUrl ? { uri: s.profile.figureUrl } : stock.source}
-            style={{ width: figureWidth, height: figureHeight }}
-            contentFit="contain"
-            contentPosition="bottom"
-            transition={200}
-          />
+          {/* Until the account has answered, a stand-in is not shown: the player's own character must not be swapped in after it. */}
+          {s.profile.figureUrl || settled ? (
+            <Image
+              source={s.profile.figureUrl ? { uri: s.profile.figureUrl } : stock.source}
+              style={{ width: figureWidth, height: figureHeight }}
+              contentFit="contain"
+              contentPosition="bottom"
+              transition={200}
+            />
+          ) : undefined}
         </Animated.View>
         <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: -30, alignItems: "center" }}>
           <View style={{ borderColor: c.goldDeep }} className="flex-row items-center gap-stack rounded-control border bg-background/80 px-item py-inline">

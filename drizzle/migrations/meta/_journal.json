@@ -15,6 +15,13 @@
       "when": 1797577921456,
       "tag": "0001_friends_tables_and_player_faces",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797580150520,
+      "tag": "0002_player_lobby_figure",
+      "breakpoints": true
     }
   ]
 }

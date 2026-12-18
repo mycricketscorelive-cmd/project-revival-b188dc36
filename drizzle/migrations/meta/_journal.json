@@ -8,6 +8,13 @@
       "when": 1797573853498,
       "tag": "0000_vault40_online_tables_and_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797577921456,
+      "tag": "0001_friends_tables_and_player_faces",
+      "breakpoints": true
     }
   ]
 }

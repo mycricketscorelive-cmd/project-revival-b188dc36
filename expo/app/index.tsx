@@ -170,7 +170,7 @@ export default function Lobby() {
   const right = insets.right + 12;
   const leftWidth = wide ? 200 : 158;
   // The character keeps the 2:3 shape of its artwork and stands on the floor just above the bottom bar.
-  const figureHeight = wide ? win.height - barHeight - insets.top - 4 : Math.min(win.height - barHeight - top - 150, (win.width - 40) * 1.5);
+  const figureHeight = wide ? win.height - barHeight - insets.top - 38 : Math.min(win.height - barHeight - top - 170, (win.width - 40) * 1.5);
   const figureWidth = (figureHeight * 2) / 3;
   const stock = figureFor(s.profile.look, name);
 
@@ -180,7 +180,7 @@ export default function Lobby() {
         source={wide ? require("../assets/hall-wide.jpg") : require("../assets/hall-tall.jpg")}
         style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}
         contentFit="cover"
-        contentPosition="bottom"
+        contentPosition={wide ? "center" : "bottom"}
         transition={200}
         accessibilityLabel="A grand casino hall: marble floor, card tables, a roulette wheel and chandeliers"
       />
@@ -191,7 +191,7 @@ export default function Lobby() {
         accessibilityRole="button"
         accessibilityLabel={`${name}, your character. Change it`}
         onPress={() => go("/avatar")}
-        style={{ position: "absolute", bottom: barHeight + (wide ? 4 : 26), left: (win.width - figureWidth) / 2, width: figureWidth, height: figureHeight }}
+        style={{ position: "absolute", bottom: barHeight + 34, left: (win.width - figureWidth) / 2, width: figureWidth, height: figureHeight }}
         className="active:opacity-90"
       >
         <View
@@ -207,7 +207,7 @@ export default function Lobby() {
             transition={200}
           />
         </Animated.View>
-        <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: figureHeight * 0.1, alignItems: "center" }}>
+        <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: -30, alignItems: "center" }}>
           <View style={{ borderColor: c.goldDeep }} className="flex-row items-center gap-stack rounded-control border bg-background/80 px-item py-inline">
             <View className="h-[20px] min-w-[20px] items-center justify-center rounded-full bg-primary px-[5px]">
               <RNText maxFontSizeMultiplier={1.2} style={{ fontFamily: font.displayBold, fontSize: 13, lineHeight: 16 }} className="text-primary-foreground">
@@ -248,16 +248,14 @@ export default function Lobby() {
           style={{ borderColor: c.primary }}
           className="min-h-[64px] justify-center rounded-control border bg-background/80 px-item py-stack active:opacity-70"
         >
-          <View className="flex-row items-center justify-between">
-            <RNText maxFontSizeMultiplier={1.2} style={{ fontSize: 11, lineHeight: 14 }} className="text-muted-foreground">
-              {mode ? mode.detail : "AI, Online or Friends"}
-            </RNText>
-            <RNText maxFontSizeMultiplier={1.2} style={{ fontFamily: font.displayBold, fontSize: 12, lineHeight: 14 }} className="text-primary">
-              SELECT MODE ››
-            </RNText>
-          </View>
+          <RNText maxFontSizeMultiplier={1.2} style={{ fontFamily: font.displayBold, fontSize: 12, lineHeight: 14, letterSpacing: 0.5 }} className="text-primary">
+            SELECT MODE ››
+          </RNText>
           <RNText maxFontSizeMultiplier={1.2} numberOfLines={1} style={{ fontFamily: font.display, fontSize: 22, lineHeight: 27, letterSpacing: 0.5 }} className="text-foreground">
             {mode ? mode.title : "CHOOSE A MODE"}
+          </RNText>
+          <RNText maxFontSizeMultiplier={1.2} numberOfLines={1} style={{ fontSize: 11, lineHeight: 14 }} className="text-muted-foreground">
+            {mode ? mode.detail : "AI, Online or Friends"}
           </RNText>
         </Pressable>
         {open ? (

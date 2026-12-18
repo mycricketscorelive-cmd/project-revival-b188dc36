@@ -93,9 +93,21 @@ type Point = { x: number; y: number };
 function seatPoints(n: number, w: number, h: number): Point[] {
   const rx = w / 2 - 36;
   const ry = h / 2 - 54;
+  // Walk the oval in small steps so the seats are the same distance apart along the rail, whatever its shape.
+  const steps = 360;
+  const walk: (Point & { run: number })[] = [];
+  let run = 0;
+  for (let k = 0; k <= steps; k++) {
+    const angle = Math.PI / 2 + (2 * Math.PI * k) / steps;
+    const at = { x: w / 2 + rx * Math.cos(angle), y: h / 2 + ry * Math.sin(angle) };
+    const before = walk[k - 1];
+    if (before) run += Math.hypot(at.x - before.x, at.y - before.y);
+    walk.push({ ...at, run });
+  }
   return Array.from({ length: n }, (_, i) => {
-    const angle = Math.PI / 2 + (2 * Math.PI * i) / n;
-    return { x: w / 2 + rx * Math.cos(angle), y: h / 2 + ry * Math.sin(angle) };
+    const want = (run * i) / n;
+    const hit = walk.find((p) => p.run >= want) ?? walk[0]!;
+    return { x: hit.x, y: hit.y };
   });
 }
 
@@ -415,8 +427,10 @@ export function TableView({ m, hue, deadline, onAct, onLock, onTimeout, onDeal, 
   let controls: React.ReactNode;
   let rail: React.ReactNode;
 
-  const cardSize = wide ? "sm" : "md";
-  const cardBox = wide ? { width: 38, height: 53 } : { width: 56, height: 78 };
+  // A full table or a phone on its side leaves less room in the middle.
+  const tight = wide || m.seats.length > 6;
+  const cardSize = tight ? "sm" : "md";
+  const cardBox = tight ? { width: 38, height: 53 } : { width: 56, height: 78 };
   const pot = (
     <View className="items-center">
       <Text className="text-[12px] text-muted-foreground">

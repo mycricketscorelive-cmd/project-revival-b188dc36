@@ -118,20 +118,31 @@ export async function makeArt(userId: string, image: ReturnType<typeof readImage
     .eq("id", userId);
   if (countError) throw countError;
 
+  // A portrait that was not made does not count against the day.
+  const giveBack = () => supabaseAdmin.from("profiles").update({ art_count: ART_PER_DAY - left }).eq("id", userId);
   const { editImage } = await import("@lovable.dev/ai-gateway");
-  const result = await editImage({
-    model: "openai/gpt-image-2.5-sunburst",
-    image: new File([image.bytes], `photo.${image.ext}`, { type: image.type }),
-    prompt:
-      `Redraw the person in this photo as ${ART_STYLES[style]}. Keep their likeness: face shape, skin tone, hair, ` +
-      "glasses and facial hair if any. Head and shoulders, facing the viewer, centred, friendly confident expression, " +
-      "smart casino evening wear. Background: dark emerald green with a soft gold rim light. Square avatar. No text, no logos, no frame.",
-    size: "512x512",
-    quality: "medium",
-    output_format: "jpeg",
-    output_compression: 82,
-  });
+  let result: Awaited<ReturnType<typeof editImage<"openai/gpt-image-2.5-sunburst">>>;
+  try {
+    result = await editImage({
+      model: "openai/gpt-image-2.5-sunburst",
+      image: new File([image.bytes], `photo.${image.ext}`, { type: image.type }),
+      prompt:
+        `Redraw the person in this photo as ${ART_STYLES[style]}. Keep their likeness: face shape, skin tone, hair, ` +
+        "glasses and facial hair if any. Head and shoulders, facing the viewer, centred, friendly confident expression. " +
+        "Background: dark emerald green with a soft gold rim light. Square avatar. No text, no logos, no frame.",
+      size: "1024x1024",
+      quality: "low",
+      output_format: "jpeg",
+      output_compression: 80,
+    });
+  } catch (e) {
+    await giveBack();
+    throw e;
+  }
   const b64 = result.data?.[0]?.b64_json;
-  if (!b64) throw apiError(409, "That photo could not be turned into a portrait. Try a clear photo of your face.");
+  if (!b64) {
+    await giveBack();
+    throw apiError(409, "That photo could not be turned into a portrait. Try a clear photo of your face.");
+  }
   return { url: await savePhoto(userId, readImage(b64)), left: left - 1 };
 }

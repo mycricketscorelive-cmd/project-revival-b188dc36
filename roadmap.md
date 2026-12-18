@@ -7,6 +7,8 @@ Open:
 - Password reset by email for email accounts.
 - Online rewards, Gold Coins, theme store, Vault Pass, rewarded ads, referral and link bonuses: theme store needs prices from the user. Online coins currently only come from the 1,000 starting balance and winnings.
 - Friends and invites, live updates without polling.
-- Sound, language choice, 3D table scenes: not started.
+- Language choice, 3D table scenes: not started.
+- Levels, badges and the prize wheel are kept on the phone per account; moving them to the online account is not started.
+- Custom tables are against computer opponents only; custom tables with friends wait on the Chennai invite tables.
 - Refresh `supabase/seed-migrated-profiles.sql` from the live database right before moving the game: it has no rows yet because there were no players. Waits on the user's move date.
 - Old project's players: still need their export (emails, names, seat colours, coins) to load into the carried-over list.

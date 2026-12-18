@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSyncExternalStore } from "react";
 
-import type { Difficulty, Match } from "./game/match";
+import { createMatch, type Difficulty, type Match } from "./game/match";
 import type { Mode, Ruleset } from "./game/rules";
 import { setHapticsEnabled } from "./haptics";
 import { afterHand, afterMatch, newStats, type Stats } from "./progress";
@@ -51,6 +51,17 @@ export const practiceMode = (ruleset: Ruleset): Mode => ({
   fee: 0,
   bonus: 25,
   potCap: 1000,
+});
+
+/** A table of the player's own making: the ante sets the bonus unit and the pot cap, as at the city tables. */
+export const customMode = (ruleset: Ruleset, ante: number): Mode => ({
+  id: "custom",
+  name: ruleset === "all" ? "Custom · All conditions" : "Custom · Classic",
+  ruleset,
+  ante,
+  fee: 0,
+  bonus: ante,
+  potCap: ante * 40,
 });
 
 const KEY = "vault40.state.v1";
@@ -140,6 +151,17 @@ export function saveMatch(m: Match) {
   update({ match: m, green: you.stack });
 }
 
+/** Seats the player at a new table against computer opponents; false when their coins do not cover the ante. */
+export function startAiMatch(mode: Mode, difficulty: Difficulty, seats: number): boolean {
+  if (!state.loaded || state.green < mode.ante + mode.fee) return false;
+  const players = [
+    { name: state.profile.name || "You", isBot: false, stack: state.green },
+    ...BOT_NAMES.slice(0, seats - 1).map((name) => ({ name, isBot: true, stack: mode.ante * 24 })),
+  ];
+  saveMatch(createMatch(mode, difficulty, players, Math.random));
+  return true;
+}
+
 /** Coins added to (or taken from) the balance outside a bet; an open match's seat moves with it. */
 function greenPatch(delta: number): Partial<State> {
   const match = state.match
@@ -164,6 +186,23 @@ export function claimReward(kind: RewardKind): number | null {
   const bestStreak = Math.max(state.stats.bestStreak, res.rewards.streakDay);
   update({ rewards: res.rewards, stats: { ...state.stats, bestStreak }, ...greenPatch(res.coins) });
   return res.coins;
+}
+
+/** Rolls the wheel now and pays when `pay` runs, so the coins arrive when the wheel has stopped. */
+export function rollSpin(): { coins: number; pay: () => void } | null {
+  const res = R.spin(state.rewards, Date.now(), Math.random);
+  if (!res) return null;
+  let paid = false;
+  return {
+    coins: res.coins,
+    pay: () => {
+      if (paid) return;
+      paid = true;
+      // Read again: the balance may have moved while the wheel turned.
+      const again = R.spin(state.rewards, Date.now(), () => 0);
+      if (again) update({ rewards: again.rewards, ...greenPatch(res.coins) });
+    },
+  };
 }
 
 /** The player's own bet has been settled, at a practice or a city table. */

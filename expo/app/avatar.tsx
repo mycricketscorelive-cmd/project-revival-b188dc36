@@ -3,7 +3,6 @@ import { Redirect, Stack, useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { Pressable, ScrollView, Text as RNText, useWindowDimensions, View } from "react-native";
-import Animated, { ZoomIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Avatar } from "@/components/game/Avatar";
@@ -134,9 +133,7 @@ export default function AvatarMaker() {
             <Text className="px-inset text-center text-[15px] text-muted-foreground">{busy === "art" ? "Painting your portrait. This takes up to a minute." : "Saving your picture"}</Text>
           </View>
         ) : (
-          <Animated.View key={showsPhoto ? s.profile.photoUrl : JSON.stringify(look)} entering={ZoomIn.duration(160)}>
-            <Avatar name={name} look={look} photo={showsPhoto ? s.profile.photoUrl : null} hue={s.profile.avatar} size={stage} />
-          </Animated.View>
+          <Avatar name={name} look={look} photo={showsPhoto ? s.profile.photoUrl : null} hue={s.profile.avatar} size={stage} />
         )}
       </View>
     </View>

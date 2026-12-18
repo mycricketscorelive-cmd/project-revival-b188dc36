@@ -209,7 +209,7 @@ export default function Lobby() {
           </View>
 
           <View className={wide ? "mt-inset flex-row items-center gap-group" : ""}>
-            <View style={{ height: wide ? 170 : Math.max(250, win.height - 560) }} className={wide ? "flex-1 justify-center" : "mt-inset justify-end"}>
+            <View style={{ height: wide ? 170 : Math.max(250, win.height - 520) }} className={wide ? "flex-1 justify-center" : "mt-inset justify-end"}>
               <Image
                 source={require("../assets/casino.jpg")}
                 style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, borderRadius: 20 }}

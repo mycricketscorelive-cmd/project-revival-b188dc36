@@ -255,7 +255,7 @@ function SeatMark({ m, i, at, scale, active, hue, face, gone, inward }: { m: Mat
       <Avatar name={seat.name} look={face?.look} photo={face?.photo} hue={i === 0 ? hue : (i + 2) % 6} size={size} lit={active} />
       {/* The seat's two cards lie beside it, on the side nearer the middle of the table. */}
       <View style={{ position: "absolute", top: (size - 33) / 2, ...(inward === 1 ? { left: 42 + size / 2 + 2 } : { right: 42 + size / 2 + 2 }) }}>{cards}</View>
-      <View className={cn("mt-[-6px] items-center rounded-control px-[6px] py-[1px]", active ? "bg-primary" : "bg-background/90")}>
+      <View className={cn("mt-[5px] items-center rounded-control px-[6px] py-[1px]", active ? "bg-primary" : "bg-background/90")}>
         <Text numberOfLines={1} className={cn("text-[12px] font-semibold", active ? "text-primary-foreground" : "text-foreground")}>
           {i === 0 ? "You" : seat.name}
         </Text>
@@ -340,7 +340,8 @@ function Felt({
     <View style={{ height }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       {w > 0 ? <TableArt w={w} h={height} /> : undefined}
       {w > 0 ? <Bulbs width={w} height={height} rx={w / 2 - 24} ry={height / 2 - 48} count={Math.round((w + height) / 26)} beat={beat} size={2.6} /> : undefined}
-      <View style={StyleSheet.absoluteFill} className="items-center justify-center" pointerEvents="box-none">
+      {/* On a short, wide table the pot and cards sit above the middle, clear of the player's own seat. */}
+      <View style={[StyleSheet.absoluteFill, { paddingBottom: height < 380 ? 96 : 24 }]} className="items-center justify-center" pointerEvents="box-none">
         {children}
       </View>
       {points.map((at, i) => (

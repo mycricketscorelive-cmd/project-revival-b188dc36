@@ -338,7 +338,7 @@ async function runOnce(tableId: string, userId: string, op: TableOp): Promise<Ta
   let state = advance(stored, now, rng);
   let deltas: Record<string, number> = {};
   let release: string[] = [];
-  if (op.kind === "start") throw apiError(409, "The match has already started.");
+  // A host's "start" that arrives once the cards are dealt simply shows the table.
   if (op.kind === "act" || op.kind === "pick") {
     const moved =
       op.kind === "act" ? playerAct(state, seat, op.action, now) : playerPick(state, seat, op.choice, now);

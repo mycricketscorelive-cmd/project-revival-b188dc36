@@ -31,18 +31,18 @@ export function CoinMark({ kind, size }: { kind: CoinKind; size: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" accessible={false}>
       <Defs>
-        <LinearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor={c.goldLight} />
-          <Stop offset="0.55" stopColor={c.primary} />
-          <Stop offset="1" stopColor={c.goldDeep} />
+        <LinearGradient id="vaultGold" x1="0%" y1="0%" x2="100%" y2="100%">
+          <Stop offset="0%" stopColor={c.goldLight} />
+          <Stop offset="60%" stopColor={c.primary} />
+          <Stop offset="100%" stopColor={c.goldMid} />
         </LinearGradient>
       </Defs>
-      <Circle cx={12} cy={12} r={11.5} fill={c.goldDeep} />
-      <Circle cx={12} cy={12} r={10.4} fill="url(#gold)" />
-      <Circle cx={12} cy={12} r={7.6} fill="none" stroke={c.goldDeep} strokeWidth={1} />
+      <Circle cx={12} cy={12} r={11.6} fill={c.goldDeep} />
+      <Circle cx={12} cy={12} r={10.8} fill="url(#vaultGold)" />
+      <Circle cx={12} cy={12} r={8.2} fill="none" stroke={c.goldMid} strokeWidth={0.9} />
       {/* A vault's dial: the V of Vault 40. */}
-      <Path d="M7.6 8.2 L12 16.6 L16.4 8.2" fill="none" stroke={c.goldDeep} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
-      <Path d="M5 9 A8 8 0 0 1 10 4.6" fill="none" stroke={c.foreground} strokeOpacity={0.7} strokeWidth={1.2} strokeLinecap="round" />
+      <Path d="M8 8.6 L12 16.2 L16 8.6" fill="none" stroke={c.goldDeep} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M4.4 9.4 A8.6 8.6 0 0 1 9.6 4.2" fill="none" stroke={c.foreground} strokeOpacity={0.8} strokeWidth={1.2} strokeLinecap="round" />
     </Svg>
   );
 }

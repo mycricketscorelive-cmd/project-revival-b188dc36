@@ -39,6 +39,7 @@ const baize = {
   chip: "#1fa971",
   chipDeep: "#0c5a3c",
   goldLight: "#ffe9a3",
+  goldMid: "#c98f24",
   goldDeep: "#8a5a12",
   spot: "#fff4cf",
 } as const;

@@ -35,14 +35,14 @@ export default function Friends() {
 
   const cfg = friendsConfig({ ruleset: s.ruleset, ante: s.customAnte, seats: s.seats });
 
-  useFocusEffect(
-    useCallback(() => {
-      if (!signedIn || !backend) return;
-      getMe()
-        .then((me) => (setCoins(me.coins), setSeated(me.tableId)))
-        .catch(() => setCoins(null));
-    }, [signedIn, backend]),
-  );
+  const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
+  const load = useCallback(() => {
+    if (!signedIn || !backend) return;
+    getMe()
+      .then((me) => (setCoins(me.coins), setSeated(me.tableId), setState("ready")))
+      .catch(() => setState("failed"));
+  }, [signedIn, backend]);
+  useFocusEffect(load);
 
   if (!loading && !session) return <Redirect href="/sign-in" />;
 
@@ -51,8 +51,11 @@ export default function Friends() {
     sound.tap();
     router.push({ pathname: "/online", params: { id: tableId } });
   };
-  const fail = (e: unknown, fallback: string) =>
+  const fail = (e: unknown, fallback: string) => {
     toast.show({ message: e instanceof ApiError && (e.status === 409 || e.status === 404) ? e.message : fallback });
+    // The refusal may be about a seat taken on another phone: read the account again.
+    load();
+  };
 
   const open = async () => {
     if (busy) return;
@@ -94,7 +97,19 @@ export default function Friends() {
           {coins !== null ? <Coins amount={coins} size={22} kind="real" /> : <Text className="text-[15px] text-muted-foreground">{backend ? "–" : "Not reachable"}</Text>}
         </View>
 
-        {seated ? (
+        {!backend || state === "failed" ? (
+          <View className="mt-group gap-item">
+            <Text className="text-[17px]">Friends tables could not be reached.</Text>
+            <Pressable accessibilityRole="button" onPress={() => (setState("loading"), load())} className="min-h-[52px] items-center justify-center rounded-control bg-secondary active:opacity-80">
+              <Text className="text-[17px] font-semibold">Try again</Text>
+            </Pressable>
+          </View>
+        ) : state === "loading" ? (
+          <View className="mt-group gap-inset">
+            <View className="h-[190px] rounded-card bg-muted" />
+            <View className="h-[320px] rounded-card bg-muted" />
+          </View>
+        ) : seated ? (
           <View className="mt-group gap-item rounded-card bg-card p-inset">
             <Text className="text-[17px]">You are already seated at a table.</Text>
             <Pressable accessibilityRole="button" onPress={() => go(seated)} className="min-h-[52px] items-center justify-center rounded-control bg-primary active:opacity-80">

@@ -12,6 +12,13 @@ export const CITIES: City[] = [
   { id: "delhi", name: "Delhi", kind: "High-roller", ruleset: "all", ante: 250, fee: 0, bonus: 250, potCap: 10000 },
 ];
 
+/** How a city's computer opponents play, and how many seats its table has against them. */
+export const AI_TABLES: Record<string, { difficulty: "easy" | "medium" | "hard"; seats: number; label: string }> = {
+  hyderabad: { difficulty: "easy", seats: 4, label: "Easy opponents, 4 seats" },
+  mumbai: { difficulty: "medium", seats: 5, label: "Steady opponents, 5 seats" },
+  delhi: { difficulty: "hard", seats: 6, label: "Sharp opponents, 6 seats" },
+};
+
 export const cityById = (id: string): City | undefined => CITIES.find((c) => c.id === id);
 
 /** Coins a player needs to take a seat. */

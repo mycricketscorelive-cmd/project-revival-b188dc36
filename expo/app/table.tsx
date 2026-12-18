@@ -9,7 +9,7 @@ import { botAction, botShowdownChoice } from "@/lib/game/bots";
 import { act, createMatch, currentSeat, next, type R6Choice, resolveShowdown } from "@/lib/game/match";
 import type { Action } from "@/lib/game/rules";
 import { impact, success, tick } from "@/lib/haptics";
-import { addGreen, BOT_STACK, saveMatch, useStore } from "@/lib/store";
+import { addGreen, countHand, saveMatch, useStore } from "@/lib/store";
 import { avatarHues } from "@/lib/theme";
 
 const TURN_MS = 45000;
@@ -31,27 +31,29 @@ export default function Table() {
     if (!m) return;
     let t: ReturnType<typeof setTimeout> | undefined;
     if (m.phase === "turn" && m.seats[currentSeat(m)].isBot) {
-      t = setTimeout(() => saveMatch(act(m, botAction(m, currentSeat(m), Math.random))), 1100);
+      t = setTimeout(() => saveMatch(act(m, botAction(m, currentSeat(m), Math.random))), s.fastBots ? 500 : 1800);
     } else if (m.phase === "result") {
-      t = setTimeout(() => saveMatch(next(m, Math.random)), m.result?.outcome.type === "skip" ? 900 : 2000);
+      const skipped = m.result?.outcome.type === "skip";
+      t = setTimeout(() => saveMatch(next(m, Math.random)), skipped ? (s.fastBots ? 600 : 1000) : s.fastBots ? 1500 : 2400);
     }
     return () => clearTimeout(t);
-  }, [m]);
+  }, [m, s.fastBots]);
 
   // An idle seat is skipped, and an idle showdown passes, so a table never stalls.
   useEffect(() => {
     if (!m) return;
-    setTimer(yourTurn || m.phase === "r6pick" ? { key: turnKey, at: new Date(Date.now() + TURN_MS) } : null);
+    setTimer(m.phase === "turn" || m.phase === "r6pick" ? { key: turnKey, at: new Date(Date.now() + TURN_MS) } : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turnKey]);
 
-  if (!m) return <Redirect href="/practice" />;
+  if (!m) return <Redirect href="/play" />;
 
   const play = (action: Action) => {
     const after = act(m, action);
     if (action.type === "skip") tick();
     else if (after.result?.outcome.won) success();
     else impact();
+    if (after.result) countHand(after.result.outcome);
     saveMatch(after);
   };
 
@@ -76,7 +78,7 @@ export default function Table() {
     const players = m.seats.map((seat) => ({
       name: seat.name,
       isBot: seat.isBot,
-      stack: seat.isBot ? BOT_STACK : seat.stack,
+      stack: seat.isBot ? m.mode.ante * 24 : seat.stack,
       lossStreak: seat.lossStreak,
     }));
     saveMatch(next(createMatch(m.mode, m.difficulty, players, Math.random), Math.random));
@@ -89,7 +91,9 @@ export default function Table() {
     <TableView
       m={m}
       hue={avatarHues[s.profile.avatar]}
-      deadline={timer?.key === turnKey ? timer.at : null}
+      deadline={timer?.key === turnKey && (yourTurn || m.phase === "r6pick") ? timer.at : null}
+      clock={timer?.key === turnKey ? { endsAt: timer.at.getTime(), total: TURN_MS } : null}
+      hints={s.hints}
       onAct={play}
       onLock={lock}
       onTimeout={() => (m.phase === "r6pick" ? lock("none") : play({ type: "skip" }))}

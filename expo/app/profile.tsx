@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text as RNText, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Toggle } from "@/components/native";
+import { Avatar } from "@/components/game/Avatar";
 import { Coins } from "@/components/game/Coins";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
@@ -11,8 +11,9 @@ import { deleteAccount, getMe, updateMe } from "@/lib/api.gen";
 import { tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { isBackendAvailable } from "@/lib/lovable-api";
-import { nameProblem, newRewards } from "@/lib/rewards";
-import { getState, START_GREEN, update, useStore } from "@/lib/store";
+import { nameProblem } from "@/lib/name";
+import { levelFor, rankFor } from "@/lib/progress";
+import { update, useStore } from "@/lib/store";
 import { signOut, useSession } from "@/lib/supabase-auth";
 import { avatarHues, font, space, useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -59,36 +60,54 @@ export default function Profile() {
     setDeleting("busy");
     try {
       await deleteAccount();
-      await signOut();
       setDeleting("no");
-      toast.show({ message: "Your online account was deleted" });
+      toast.show({ message: "Your account was deleted" });
+      await leave();
     } catch {
       setDeleting("ask");
       toast.show({ message: "The account could not be deleted. Try again." });
     }
   };
 
-  const reset = () => {
-    const before = getState();
-    update({ green: START_GREEN, match: null, history: [], rewards: newRewards(Date.now()) });
-    toast.show({ message: "Practice progress reset", action: { label: "Undo", onPress: () => update(before) } });
+  const leave = async () => {
+    await signOut();
+    // Out of the profile and back to the front door; nothing of this player stays on screen.
+    router.dismissAll();
+    router.replace("/sign-in");
   };
+
+  const lv = levelFor(s.stats.xp);
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-      <Stack.Screen options={{ headerShown: true, title: "Profile" }} />
+      <Stack.Screen options={{ headerShown: true, title: "Your profile" }} />
       <ScrollView
         className="flex-1 bg-background"
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[readable, { paddingHorizontal: space.margin, paddingBottom: insets.bottom + space.group }]}
       >
-        <View className="mt-inset items-center">
-          <View style={{ backgroundColor: avatarHues[s.profile.avatar] }} className="h-[96px] w-[96px] items-center justify-center rounded-full">
-            <RNText style={{ fontFamily: font.display, fontSize: 56, lineHeight: 66 }} className="text-background">
-              {(s.profile.name || "You")[0].toUpperCase()}
-            </RNText>
+        <View className="mt-inset items-center gap-stack">
+          <Avatar name={s.profile.name || "Player"} hue={s.profile.avatar} size={96} level={lv.level} />
+          <RNText style={{ fontFamily: font.display, fontSize: 28, lineHeight: 34 }} className="text-foreground">
+            {(s.profile.name || "Player").toUpperCase()}
+          </RNText>
+          <Text className="text-[15px] text-muted-foreground">
+            {rankFor(lv.level)} · Level {lv.level} · {s.stats.matches === 1 ? "1 match" : `${s.stats.matches} matches`}
+          </Text>
+          <View className="mt-stack flex-row gap-stack self-stretch">
+            <View className="min-h-[48px] flex-1 flex-row items-center justify-between rounded-control bg-card px-item">
+              <Text className="text-[13px] text-muted-foreground">Practice</Text>
+              <Coins amount={s.green} size={17} />
+            </View>
+            <View className="min-h-[48px] flex-1 flex-row items-center justify-between rounded-control bg-card px-item">
+              <Text className="text-[13px] text-muted-foreground">Online</Text>
+              {coins !== null ? <Coins amount={coins} size={17} /> : <Text className="text-[15px] text-muted-foreground">–</Text>}
+            </View>
           </View>
+          <Pressable accessibilityRole="button" onPress={() => (router.back(), router.push("/awards"))} className="min-h-[44px] justify-center active:opacity-60">
+            <Text className="text-[15px] font-semibold text-primary">See your level and badges</Text>
+          </Pressable>
         </View>
 
         <Text className="mt-group text-[13px] text-muted-foreground">Display name</Text>
@@ -129,20 +148,15 @@ export default function Profile() {
           ))}
         </View>
 
-        <View className="mt-group">
-          <Toggle label="Haptics" detail="Taps you can feel on bets and wins" value={s.haptics} onChange={(haptics) => update({ haptics })} />
-        </View>
-
-        <Text className="mt-group text-[13px] text-muted-foreground">Online account</Text>
+        <Text className="mt-group text-[13px] text-muted-foreground">Account</Text>
         {!backend ? (
           <Text className="mt-stack text-[15px] text-muted-foreground">City tables are not available here.</Text>
         ) : session ? (
           <View className="mt-stack">
             <View className="min-h-[52px] flex-row items-center gap-item">
               <Text numberOfLines={1} className="flex-1 text-[17px]">{session.user.email ?? "Signed in"}</Text>
-              {coins !== null ? <Coins amount={coins} size={17} /> : undefined}
-            </View>
-            <Pressable accessibilityRole="button" onPress={() => signOut()} className="min-h-[48px] justify-center border-t-hairline border-border active:opacity-60">
+              </View>
+            <Pressable accessibilityRole="button" onPress={leave} className="min-h-[48px] justify-center border-t-hairline border-border active:opacity-60">
               <Text className="text-[17px]">Sign out</Text>
             </Pressable>
             {deleting === "no" ? (
@@ -152,7 +166,7 @@ export default function Profile() {
             ) : (
               <View className="gap-item border-t-hairline border-border py-item">
                 <Text className="text-[15px] text-muted-foreground">
-                  This removes your sign-in, your profile and your online coins for good. Practice progress on this phone stays.
+                  This removes your sign-in, your profile and your online coins for good.
                 </Text>
                 <View className="flex-row gap-stack">
                   <Pressable
@@ -186,11 +200,6 @@ export default function Profile() {
         )}
         <Pressable accessibilityRole="link" onPress={() => router.push("/privacy")} className="min-h-[44px] justify-center active:opacity-60">
           <Text className="text-[13px] text-muted-foreground">How your account data is used</Text>
-        </Pressable>
-
-        <Pressable accessibilityRole="button" onPress={reset} className="mt-group min-h-[48px] justify-center active:opacity-60">
-          <Text className="text-[17px] text-destructive">Reset practice progress</Text>
-          <Text className="text-[13px] text-muted-foreground">Back to {START_GREEN.toLocaleString()} coins, with history and rewards cleared</Text>
         </Pressable>
 
         <Text className="mt-group text-[13px] text-muted-foreground">

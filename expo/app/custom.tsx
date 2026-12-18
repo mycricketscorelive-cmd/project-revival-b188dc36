@@ -6,38 +6,35 @@ import { Coins } from "@/components/game/Coins";
 import { SegmentedControl, Stepper } from "@/components/native";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
-import { createMatch, type Difficulty } from "@/lib/game/match";
+import type { Difficulty } from "@/lib/game/match";
 import { MAIN_ROUNDS, type Ruleset } from "@/lib/game/rules";
 import { impact, tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
-import { BOT_NAMES, BOT_STACK, practiceMode, saveMatch, update, useStore } from "@/lib/store";
+import { sound } from "@/lib/sound";
+import { customMode, startAiMatch, update, useStore } from "@/lib/store";
 import { useSession } from "@/lib/supabase-auth";
 import { font, space } from "@/lib/theme";
 
-/** Play with AI: pick the rules, how sharp the opponents are and how many sit down, then take a seat. */
-export default function Practice() {
+const ANTES = ["10", "25", "50", "100"] as const;
+
+/** A table of the player's own making: rules, ante, how sharp the opponents are and how many sit down. */
+export default function Custom() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const toast = useToast();
   const s = useStore();
   const { session, loading } = useSession();
 
-  const mode = practiceMode(s.ruleset);
+  const mode = customMode(s.ruleset, s.customAnte);
   const open = s.match && s.match.phase !== "over" ? s.match : null;
   const canSit = s.green >= mode.ante;
 
   if (!loading && !session) return <Redirect href="/sign-in" />;
 
   const sit = () => {
-    if (!open) {
-      if (!canSit || !s.loaded) return;
-      const players = [
-        { name: s.profile.name || "You", isBot: false, stack: s.green },
-        ...BOT_NAMES.slice(0, s.seats - 1).map((name) => ({ name, isBot: true, stack: BOT_STACK })),
-      ];
-      saveMatch(createMatch(mode, s.difficulty, players, Math.random));
-    }
+    if (!open && !startAiMatch(mode, s.difficulty, s.seats)) return;
     impact();
+    sound.tap();
     router.push("/table");
   };
 
@@ -49,21 +46,21 @@ export default function Practice() {
 
   return (
     <View className="flex-1 bg-background">
-      <Stack.Screen options={{ headerShown: true, title: "Play with AI", headerBackTitle: "Lobby" }} />
+      <Stack.Screen options={{ headerShown: true, title: "Custom table", headerBackTitle: "Play" }} />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={[readable, { paddingHorizontal: space.margin, paddingBottom: space.group }]}
+        contentContainerStyle={[readable, { paddingLeft: insets.left + space.margin, paddingRight: insets.right + space.margin, paddingBottom: space.group }]}
       >
         <View className="mt-inset flex-row items-center justify-between">
-          <Text className="text-[17px] text-muted-foreground">Your Green Coins</Text>
+          <Text className="text-[17px] text-muted-foreground">Your practice coins</Text>
           <Coins amount={s.green} size={22} />
         </View>
 
         {open ? (
           <Text className="mt-group text-[17px]">
             {open.phase === "r6pick"
-              ? `Your showdown is waiting, ${open.pot + open.sidePot} in the pot.`
-              : `Your seat is held: round ${Math.max(1, open.round)} of ${MAIN_ROUNDS}, ${open.pot} in the pot.`}
+              ? `Your showdown at ${open.mode.name} is waiting, ${open.pot + open.sidePot} in the pot.`
+              : `Your seat at ${open.mode.name} is held: round ${Math.max(1, open.round)} of ${MAIN_ROUNDS}, ${open.pot} in the pot.`}
           </Text>
         ) : (
           <>
@@ -79,8 +76,18 @@ export default function Practice() {
               />
             </View>
             <Text className="mt-stack text-[15px] text-muted-foreground">
-              Ante {mode.ante}, pot cap {mode.potCap.toLocaleString()}
+              {s.ruleset === "all" ? "Specials, risk bets, squeezes and a showdown." : "Plain bets, and the last of the pot is shared."}
             </Text>
+
+            <Text className="mt-group text-[22px] font-bold">Ante</Text>
+            <View className="mt-item">
+              <SegmentedControl<(typeof ANTES)[number]>
+                options={ANTES.map((a) => ({ label: a, value: a }))}
+                value={(ANTES.find((a) => Number(a) === s.customAnte) ?? "25") as (typeof ANTES)[number]}
+                onChange={(a) => (tick(), update({ customAnte: Number(a) }))}
+              />
+            </View>
+            <Text className="mt-stack text-[15px] text-muted-foreground">Pot cap {mode.potCap.toLocaleString()}</Text>
 
             <Text className="mt-group text-[22px] font-bold">Opponents</Text>
             <View className="mt-item gap-item">
@@ -104,14 +111,14 @@ export default function Practice() {
             </View>
             {canSit ? undefined : (
               <Text className="mt-inset text-[15px] text-muted-foreground">
-                A seat costs {mode.ante}. Your rewards in the lobby will get you back in.
+                A seat costs {mode.ante}. The rewards in the lobby will get you back in.
               </Text>
             )}
           </>
         )}
       </ScrollView>
 
-      <View style={[readable, { paddingHorizontal: space.margin, paddingBottom: insets.bottom + space.item }]}>
+      <View style={[readable, { paddingLeft: insets.left + space.margin, paddingRight: insets.right + space.margin, paddingBottom: insets.bottom + space.item }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ disabled: !open && !canSit }}

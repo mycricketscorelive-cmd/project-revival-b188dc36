@@ -6,7 +6,7 @@
       "name": "lovable-app",
       "dependencies": {
         "@dicebear/avataaars": "^9.4.3",
-        "@dicebear/core": "^11.2.1",
+        "@dicebear/core": "9.4.3",
         "@expo-google-fonts/big-shoulders-display": "^0.2.3",
         "@expo-google-fonts/material-symbols": "0.4.52",
         "@expo/metro-runtime": "~58.0.19",
@@ -223,7 +223,7 @@
 
     "@dicebear/avataaars": ["@dicebear/avataaars@9.4.3", "", { "peerDependencies": { "@dicebear/core": "^9.0.0" } }, "sha512-LNIZNb1TaXhL2/OfJK+lmw8Kkbn6eot1FHiLoU2/AzOmjSQQVJC0ZvwrZ/tdQEIGeMPu5nhJLmNwH/kFMoF+Tw=="],
 
-    "@dicebear/core": ["@dicebear/core@11.2.1", "", {}, "sha512-1Y2stXecpOYSn1JwUDi/2RD6YvBF6w83LZlv9vGDNP989cRCCuKo3p8G9Nyn7QWfYfXF4H6BoRsqgdscZhTFOg=="],
+    "@dicebear/core": ["@dicebear/core@9.4.3", "", { "dependencies": { "@types/json-schema": "^7.0.15" } }, "sha512-9ITrQI57k3p5hKuU8HZJ1d0kPdrmTKEJDOdlKQ8CpaChbtmnD1R+dtWmNz5IesYThXM8F64pJ0ZvJ2rsY8Hciw=="],
 
     "@expo-google-fonts/big-shoulders-display": ["@expo-google-fonts/big-shoulders-display@0.2.3", "", {}, "sha512-inKhKz/42DhH27R7RyKc4Ff/bF4LmGzc3kwo+w0jKHw90K/ljQ+nkp1DwNx6y+/PfxhX30f6DwSy0CWZu7XZWg=="],
 

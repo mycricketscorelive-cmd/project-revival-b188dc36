@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@dicebear/avataaars": "^9.4.3",
-    "@dicebear/core": "^11.2.1",
+    "@dicebear/core": "9.4.3",
     "@expo-google-fonts/big-shoulders-display": "^0.2.3",
     "@expo-google-fonts/material-symbols": "0.4.52",
     "@expo/metro-runtime": "~58.0.19",

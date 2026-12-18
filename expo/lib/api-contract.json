@@ -2113,7 +2113,7 @@
     }
   ],
   "sources": {
-    "expo/lib/game/cities.ts": "sha256:8ba73dde8b1c0797554efe3f282d094e0e5a514f3ff200b514c9e7719d4b1cbd",
+    "expo/lib/game/cities.ts": "sha256:f45f399d574e01fd0e32040d5ea328f53b4d3397dfa1d85d19662ba295c4d1a8",
     "expo/lib/lovable-api-version.ts": "sha256:bbc28bb4d07a1e7199dd69f190bbfaac8cdd318c897aebaf1647153f5536ce16",
     "expo/lib/name.ts": "sha256:32b6ac1bbdfd02aeac32426b6f3e1da2fb5020b3332a902f3cb25019c99695db",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",

@@ -3,7 +3,7 @@
     "name": "Vault 40",
     "slug": "p02ec6c246ca94000b320509c21a42461",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "scheme": "p02ec6c246ca94000b320509c21a42461",
@@ -30,7 +30,14 @@
       "expo-image",
       "expo-font",
       "expo-secure-store",
-      "react-native-audio-api"
+      [
+        "react-native-audio-api",
+        {
+          "iosBackgroundMode": false,
+          "androidPermissions": [],
+          "androidForegroundService": false
+        }
+      ]
     ],
     "android": {
       "package": "app.projectrevival.b76gwg"

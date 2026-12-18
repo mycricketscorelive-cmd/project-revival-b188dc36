@@ -4,7 +4,9 @@ import { useSyncExternalStore } from "react";
 import type { Difficulty, Match } from "./game/match";
 import type { Mode, Ruleset } from "./game/rules";
 import { setHapticsEnabled } from "./haptics";
+import { afterHand, afterMatch, newStats, type Stats } from "./progress";
 import * as R from "./rewards";
+import { setSoundEnabled } from "./sound";
 
 export interface PastMatch {
   at: number;
@@ -20,6 +22,15 @@ export interface State {
   rewards: R.Rewards;
   profile: { name: string; avatar: number };
   haptics: boolean;
+  sound: boolean;
+  /** Shows the chance of landing a bet on the player's turn. */
+  hints: boolean;
+  /** Computer opponents act without a pause to think. */
+  fastBots: boolean;
+  stats: Stats;
+  /** City tables already counted towards the player's level. */
+  counted: string[];
+  customAnte: number;
   match: Match | null;
   history: PastMatch[];
   ruleset: Ruleset;
@@ -43,41 +54,72 @@ export const practiceMode = (ruleset: Ruleset): Mode => ({
 });
 
 const KEY = "vault40.state.v1";
-let state: State = {
+const fresh = (): State => ({
   loaded: false,
   green: START_GREEN,
   rewards: R.newRewards(Date.now()),
   profile: { name: "", avatar: 0 },
   haptics: true,
+  sound: true,
+  hints: true,
+  fastBots: false,
+  stats: newStats(),
+  counted: [],
+  customAnte: 25,
   match: null,
   history: [],
   ruleset: "all",
   difficulty: "medium",
   seats: 4,
-};
+});
+let state: State = fresh();
+/** The signed-in player this state belongs to; each account keeps its own copy on the phone. */
+let owner: string | null = null;
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((l) => l());
+const applySettings = () => {
+  setHapticsEnabled(state.haptics);
+  setSoundEnabled(state.sound);
+};
 
 export const getState = () => state;
 
 export function update(patch: Partial<State>) {
   state = { ...state, ...patch };
-  setHapticsEnabled(state.haptics);
+  applySettings();
   notify();
-  if (!state.loaded) return;
+  if (!state.loaded || !owner) return;
   const { loaded: _loaded, ...saved } = state;
-  AsyncStorage.setItem(KEY, JSON.stringify(saved)).catch(() => {});
+  AsyncStorage.setItem(`${KEY}.${owner}`, JSON.stringify(saved)).catch(() => {});
 }
 
-export async function loadStore() {
+/**
+ * Switches the phone's saved state to the signed-in player, or to a blank one when nobody is signed in,
+ * so a name, seat colour or setting never carries over from one account to the next.
+ */
+export async function setOwner(id: string | null) {
+  if (id === owner && (state.loaded || id === null)) return;
+  owner = id;
+  state = fresh();
+  applySettings();
+  notify();
+  if (!id) return;
+  let raw: string | null = null;
   try {
-    const raw = await AsyncStorage.getItem(KEY);
-    if (raw) state = { ...state, ...JSON.parse(raw) };
+    // State saved before accounts existed belongs to nobody.
+    await AsyncStorage.removeItem(KEY);
+    raw = await AsyncStorage.getItem(`${KEY}.${id}`);
   } catch {
     // Unreadable storage: start from the defaults.
   }
+  if (owner !== id) return;
+  try {
+    if (raw) state = { ...state, ...JSON.parse(raw), stats: { ...newStats(), ...JSON.parse(raw).stats } };
+  } catch {
+    // A damaged copy: start from the defaults.
+  }
   state = { ...state, loaded: true };
-  setHapticsEnabled(state.haptics);
+  applySettings();
   notify();
 }
 
@@ -91,6 +133,7 @@ export function saveMatch(m: Match) {
       green: you.stack,
       history: [past, ...state.history].slice(0, 20),
       rewards: R.countMatch(state.rewards, Date.now()),
+      stats: afterMatch(state.stats, you.stack - you.start),
     });
     return;
   }
@@ -118,8 +161,25 @@ export type RewardKind = keyof typeof claims;
 export function claimReward(kind: RewardKind): number | null {
   const res = claims[kind](state.rewards, Date.now(), Math.random);
   if (!res) return null;
-  update({ rewards: res.rewards, ...greenPatch(res.coins) });
+  const bestStreak = Math.max(state.stats.bestStreak, res.rewards.streakDay);
+  update({ rewards: res.rewards, stats: { ...state.stats, bestStreak }, ...greenPatch(res.coins) });
   return res.coins;
+}
+
+/** The player's own bet has been settled, at a practice or a city table. */
+export function countHand(o: { type: string; won: boolean; specials: readonly unknown[] }) {
+  const stats = afterHand(state.stats, o);
+  if (stats !== state.stats) update({ stats });
+}
+
+/** A city match has finished; each table counts once. */
+export function countCityMatch(tableId: string, net: number) {
+  if (state.counted.includes(tableId)) return;
+  update({
+    stats: afterMatch(state.stats, net),
+    rewards: R.countMatch(state.rewards, Date.now()),
+    counted: [tableId, ...state.counted].slice(0, 30),
+  });
 }
 
 function subscribe(l: () => void) {

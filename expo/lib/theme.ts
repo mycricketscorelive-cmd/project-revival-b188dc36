@@ -26,6 +26,14 @@ const baize = {
   destructiveForeground: "#2a0703",
   border: "#25483a",
   input: "#17392b",
+  // The table itself: felt, its wooden rail, and the red numerals on odd cards.
+  felt: "#11452f",
+  feltDeep: "#0b2c1f",
+  rail: "#6b4a1f",
+  railDeep: "#3d2a11",
+  cardRed: "#b3261e",
+  cardBack: "#7a1f1a",
+  chip: "#34d399",
 } as const;
 
 // The idea: stamped ivory number tiles and a brass pot on green baize, in a lounge at night. Motion verb: drop and settle.

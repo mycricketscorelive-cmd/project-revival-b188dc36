@@ -22,7 +22,8 @@ import { ExpandHost } from "../components/ui/ExpandCard";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
 import { navigationThemes, useAppColorScheme } from "../lib/theme";
 import { ToastHost } from "../components/ui/Toast";
-import { loadStore } from "../lib/store";
+import { supabase } from "../integrations/supabase/client";
+import { setOwner } from "../lib/store";
 
 // Only Quick view has a document; the phone's type check has no DOM types.
 declare const document: {
@@ -63,8 +64,13 @@ export default function RootLayout() {
   const entranceReady = useEntranceReady();
   const [fontsReady, fontsFailed] = useFonts({ BigShouldersDisplay_700Bold, BigShouldersDisplay_800ExtraBold });
 
+  // The phone keeps one saved copy per account, and a blank one while nobody is signed in.
   useEffect(() => {
-    loadStore();
+    supabase.auth.getSession().then(({ data }) => setOwner(data.session?.user.id ?? null));
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      setOwner(session?.user.id ?? null);
+    });
+    return () => data.subscription.unsubscribe();
   }, []);
 
   useLayoutEffect(() => {
@@ -105,7 +111,9 @@ export default function RootLayout() {
                         contentStyle: { backgroundColor: navigationThemes[scheme].colors.background },
                         ...platformStackOptions,
                       }}
-                    />
+                    >
+                      <Stack.Screen name="profile" options={{ presentation: "modal" }} />
+                    </Stack>
                   </LovableApiGate>
                 </ExpandHost>
                 <ToastHost />

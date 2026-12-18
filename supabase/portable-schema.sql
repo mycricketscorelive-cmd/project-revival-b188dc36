@@ -303,3 +303,8 @@ END;
 $$;
 REVOKE EXECUTE ON FUNCTION public.join_friends_table(uuid, text, integer) FROM public, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.join_friends_table(uuid, text, integer) TO service_role;ALTER TABLE public.profiles ADD COLUMN figure_path text;
+
+-- ============================================================================================
+-- 5. The full-length lobby character painted from a player's photo
+-- ============================================================================================
+ALTER TABLE public.profiles ADD COLUMN figure_path text;

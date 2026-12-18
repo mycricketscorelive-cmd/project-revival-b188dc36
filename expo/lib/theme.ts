@@ -11,40 +11,25 @@ export const space = { inline: 4, stack: 8, item: 12, inset: 16, margin: 20, gro
 export const hairline = StyleSheet.hairlineWidth;
 
 // Hex mirror of the RGB channels in global.css — change a token in both places.
-export const palette = {
-  light: {
-    background: "#f2f2f7",
-    foreground: "#000000",
-    card: "#ffffff",
-    cardForeground: "#000000",
-    primary: "#0040dd",
-    primaryForeground: "#ffffff",
-    secondary: "#e5e5ea",
-    secondaryForeground: "#000000",
-    muted: "#e5e5ea",
-    mutedForeground: "#5c5c61",
-    destructive: "#d70015",
-    destructiveForeground: "#ffffff",
-    border: "#e7e7e8",
-    input: "#e5e5ea",
-  },
-  dark: {
-    background: "#000000",
-    foreground: "#ffffff",
-    card: "#1c1c1e",
-    cardForeground: "#ffffff",
-    primary: "#409cff",
-    primaryForeground: "#000000",
-    secondary: "#2c2c2e",
-    secondaryForeground: "#ffffff",
-    muted: "#2c2c2e",
-    mutedForeground: "#98989d",
-    destructive: "#ff453a",
-    destructiveForeground: "#000000",
-    border: "#38383a",
-    input: "#2c2c2e",
-  },
+const baize = {
+  background: "#0a2219",
+  foreground: "#f4edd8",
+  card: "#12301f",
+  cardForeground: "#f4edd8",
+  primary: "#e2b23f",
+  primaryForeground: "#1a1304",
+  secondary: "#17392b",
+  secondaryForeground: "#f4edd8",
+  muted: "#17392b",
+  mutedForeground: "#a8bfae",
+  destructive: "#ff7a6b",
+  destructiveForeground: "#2a0703",
+  border: "#25483a",
+  input: "#17392b",
 } as const;
+
+// The idea: stamped ivory number tiles and a brass pot on green baize, in a lounge at night. Motion verb: drop and settle.
+export const palette = { light: baize, dark: baize } as const;
 
 export type ColorScheme = keyof typeof palette;
 export type ThemeColors = (typeof palette)[ColorScheme];
@@ -88,3 +73,9 @@ export const navigationThemes: Record<ColorScheme, Theme> = {
   light: navigationTheme("light", DefaultTheme),
   dark: navigationTheme("dark", DarkTheme),
 };
+
+// Big Shoulders Display: condensed, stamped numerals for tiles, the pot and titles.
+export const font = { display: "BigShouldersDisplay_800ExtraBold", displayBold: "BigShouldersDisplay_700Bold" } as const;
+
+// Seat colours a player picks from; one lightness and chroma, so none shouts.
+export const avatarHues = ["#c98a4b", "#b9735f", "#a66f9c", "#6f86c2", "#4f9aa3", "#6f9a5e"] as const;

@@ -1,8 +1,16 @@
 import * as Haptics from "expo-haptics";
 import { Platform } from "react-native";
 
+let enabled = true;
+
+/** The player's Haptics setting. */
+export function setHapticsEnabled(value: boolean) {
+  enabled = value;
+}
+
 /** A light detent for a scrub step or a value change. Never `selectionAsync` on Android: that is a 50 ms buzz. */
 export function tick() {
+  if (!enabled) return;
   if (Platform.OS !== "android") {
     Haptics.selectionAsync().catch(() => {});
     return;
@@ -15,6 +23,7 @@ export function tick() {
 
 /** A goal reached, once. */
 export function success() {
+  if (!enabled) return;
   if (Platform.OS === "android") {
     Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Confirm).catch(() => {});
     return;
@@ -24,6 +33,7 @@ export function success() {
 
 /** A light knock: a thrown card landing, an object set down. */
 export function impact() {
+  if (!enabled) return;
   if (Platform.OS === "android") {
     // Gesture_End needs API 30 and rejects below it.
     Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Gesture_End).catch(() =>

@@ -1,6 +1,12 @@
 const { getDefaultConfig } = require("expo/metro-config");
 const { withNativeWind } = require("nativewind/metro");
 
+// Portable names first: outside Lovable, set EXPO_PUBLIC_API_URL (and optionally EXPO_PUBLIC_BUILD_KIND). The
+// generated backend client reads the EXPO_PUBLIC_LOVABLE_* names, so the portable ones are copied onto them before
+// Metro inlines them. Inside Lovable the portable names are unset and nothing changes.
+if (process.env.EXPO_PUBLIC_API_URL) process.env.EXPO_PUBLIC_LOVABLE_API_URL = process.env.EXPO_PUBLIC_API_URL;
+if (process.env.EXPO_PUBLIC_BUILD_KIND) process.env.EXPO_PUBLIC_LOVABLE_BUILD_KIND = process.env.EXPO_PUBLIC_BUILD_KIND;
+
 const config = getDefaultConfig(__dirname);
 
 // 3D: self-contained binary glTF models and HDR environment maps ship as assets.

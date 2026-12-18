@@ -78,7 +78,7 @@ export default function AvatarMaker() {
     }
   };
 
-  const usePhoto = async (art: boolean) => {
+  const takePhoto = async (art: boolean) => {
     if (busy) return;
     let image: string | null = null;
     try {
@@ -199,7 +199,7 @@ export default function AvatarMaker() {
           accessibilityRole="button"
           accessibilityState={{ disabled: !photoPickerAvailable || busy !== null }}
           disabled={!photoPickerAvailable || busy !== null}
-          onPress={() => usePhoto(false)}
+          onPress={() => takePhoto(false)}
           className={cn("min-h-[52px] flex-row items-center justify-center gap-stack rounded-control bg-secondary active:opacity-70", (!photoPickerAvailable || busy) && "opacity-40")}
         >
           <SymbolView {...symbolProps("photo")} size={20} tintColor={c.foreground} />
@@ -219,7 +219,7 @@ export default function AvatarMaker() {
           accessibilityRole="button"
           accessibilityState={{ disabled: !photoPickerAvailable || busy !== null || artLeft === 0 }}
           disabled={!photoPickerAvailable || busy !== null || artLeft === 0}
-          onPress={() => usePhoto(true)}
+          onPress={() => takePhoto(true)}
           className={cn(
             "min-h-[52px] flex-row items-center justify-center gap-stack rounded-control border border-foreground/60 bg-primary active:opacity-80",
             (!photoPickerAvailable || busy || artLeft === 0) && "opacity-40",

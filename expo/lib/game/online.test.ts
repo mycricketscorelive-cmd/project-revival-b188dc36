@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { CITIES, MIN_PLAYERS, seatCost } from "./cities";
-import { advance, dueAt, finalDeltas, leaveSeat, type OnlineState, playerAct, playerPick, startOnline, TIMING, viewFor } from "./online";
+import { advance, dueAt, finalDeltas, leaveSeat, type OnlineState, playerAct, playerPick, seatNet, startOnline, TIMING, viewFor } from "./online";
 import type { Mode } from "./rules";
 
 function seeded(seed: number) {
@@ -130,5 +130,31 @@ describe("city tables", () => {
     s = playerPick(s, 1, 0, now + 40) as OnlineState;
     s = playerPick(s, 2, "none", now + 50) as OnlineState;
     expect(advance(s, now + 50, rng).match.phase).toBe("over");
+  });
+});
+
+describe("what leaving costs", () => {
+  const classic = { id: "t", name: "T", ruleset: "classic" as const, ante: 25, fee: 0, bonus: 25, potCap: 1000 };
+  const seated = (n: number) => Array.from({ length: n }, (_, i) => ({ userId: `u${i}`, name: `P${i}`, stack: 1000 }));
+  // A fixed sequence, so the same hands come out each run.
+  const rngOf = (seed: number) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0), seed / 4294967296);
+
+  test("a player who leaves gives up exactly what they had put in, and no more", () => {
+    const s = startOnline(classic, seated(3), 0, rngOf(7));
+    expect(seatNet(leaveSeat(s, 1), 1)).toBe(-25);
+  });
+
+  test("the last of a classic pot is shared only among players still seated", () => {
+    let s = startOnline(classic, seated(3), 0, rngOf(11));
+    s = leaveSeat(s, 2);
+    // Everyone idles: every hand is skipped until the rounds run out and the pot is shared.
+    s = advance(s, 60 * 60 * 1000, rngOf(3));
+    expect(s.match.phase).toBe("over");
+    const deltas = finalDeltas(s);
+    expect(Object.keys(deltas).sort()).toEqual(["u0", "u1"]);
+    // Three antes in the pot, two players left to share them: 75 / 2 rounds up to 38 each, less their own 25.
+    expect(deltas["u0"]).toBe(13);
+    expect(deltas["u1"]).toBe(13);
+    expect(s.match.seats[2]?.stack).toBe(975);
   });
 });

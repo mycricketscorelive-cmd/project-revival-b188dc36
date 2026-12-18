@@ -16,7 +16,7 @@ export const Route = createFileRoute("/api/public/avatar-photo")({
         output: z.object({ photoUrl: z.string() }),
         handler: async ({ input, userId }) => {
           const { readImage, savePhoto } = await import("@/lib/faces.server");
-          return { photoUrl: await savePhoto(userId, readImage(input.image)) };
+          return { photoUrl: (await savePhoto(userId, readImage(input.image))).url };
         },
       }),
       apiDelete({

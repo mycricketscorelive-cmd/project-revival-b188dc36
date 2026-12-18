@@ -225,12 +225,7 @@ $$;
 REVOKE EXECUTE ON FUNCTION public.handle_user_email_confirmed() FROM public, anon, authenticated;
 CREATE TRIGGER on_auth_user_email_confirmed AFTER UPDATE ON auth.users
   FOR EACH ROW WHEN (OLD.email_confirmed_at IS NULL AND NEW.email_confirmed_at IS NOT NULL)
-  EXECUTE FUNCTION public.handle_user_email_confirmed();
-
--- ============================================================================================
--- 4. Friends tables (invite code and setup) and player faces (character, picture, daily AI portraits)
--- ============================================================================================
-ALTER TABLE public.profiles
+  EXECUTE FUNCTION public.handle_user_email_confirmed();ALTER TABLE public.profiles
   ADD COLUMN look jsonb,
   ADD COLUMN photo_path text,
   ADD COLUMN art_day date,
@@ -307,4 +302,4 @@ BEGIN
 END;
 $$;
 REVOKE EXECUTE ON FUNCTION public.join_friends_table(uuid, text, integer) FROM public, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.join_friends_table(uuid, text, integer) TO service_role;
+GRANT EXECUTE ON FUNCTION public.join_friends_table(uuid, text, integer) TO service_role;ALTER TABLE public.profiles ADD COLUMN figure_path text;

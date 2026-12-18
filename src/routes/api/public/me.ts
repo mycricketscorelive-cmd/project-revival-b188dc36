@@ -17,6 +17,8 @@ const Me = z.object({
   // The character the player built, and a link to their picture when they have one.
   look: Look.nullable().optional(),
   photoUrl: z.string().nullable().optional(),
+  // The player painted full length from their photo, standing in the lobby; a link that works for a day.
+  figureUrl: z.string().nullable().optional(),
   // AI portraits the player can still make today.
   artLeft: z.number().optional(),
 });
@@ -33,7 +35,7 @@ export const Route = createFileRoute("/api/public/me")({
           const tableId = await currentSeat(userId);
           const { data: profile, error } = await supabase
             .from("profiles")
-            .select("name, avatar, coins, look, photo_path, art_day, art_count")
+            .select("name, avatar, coins, look, photo_path, figure_path, art_day, art_count")
             .eq("id", userId)
             .maybeSingle();
           if (error) throw error;
@@ -46,6 +48,7 @@ export const Route = createFileRoute("/api/public/me")({
             tableId,
             look: lookOf(profile.look),
             photoUrl: await photoUrl(profile.photo_path),
+            figureUrl: await photoUrl(profile.figure_path),
             artLeft: artLeft(profile),
           };
         },

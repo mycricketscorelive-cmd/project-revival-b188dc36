@@ -20,7 +20,9 @@ export interface State {
   /** Green Coins: the practice currency. */
   green: number;
   rewards: R.Rewards;
-  profile: { name: string; avatar: number; look?: Record<string, string | undefined> | null; photoUrl?: string | null };
+  profile: { name: string; avatar: number; look?: Record<string, string | undefined> | null; photoUrl?: string | null; figureUrl?: string | null };
+  /** The kind of table the player last chose; the lobby's Play button goes straight there. */
+  lastMode: "ai" | "online" | "custom" | null;
   haptics: boolean;
   sound: boolean;
   /** Shows the chance of landing a bet on the player's turn. */
@@ -70,6 +72,7 @@ const fresh = (): State => ({
   green: START_GREEN,
   rewards: R.newRewards(Date.now()),
   profile: { name: "", avatar: 0 },
+  lastMode: null,
   haptics: true,
   sound: true,
   hints: true,

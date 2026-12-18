@@ -3,6 +3,8 @@ import { z } from "zod/v4";
 
 import { apiDelete, apiError, apiGet, apiHandlers, apiPatch, withoutUndefined } from "@/lib/api-route";
 
+import { Look } from "@/lib/api-schemas/table";
+
 import { nameProblem } from "../../../../expo/lib/name";
 
 const Me = z.object({
@@ -12,6 +14,11 @@ const Me = z.object({
   coins: z.number(),
   // The table the player is seated at, if any.
   tableId: z.uuid().nullable(),
+  // The character the player built, and a link to their picture when they have one.
+  look: Look.nullable().optional(),
+  photoUrl: z.string().nullable().optional(),
+  // AI portraits the player can still make today.
+  artLeft: z.number().optional(),
 });
 
 export const Route = createFileRoute("/api/public/me")({
@@ -21,26 +28,31 @@ export const Route = createFileRoute("/api/public/me")({
         name: "getMe",
         output: Me,
         handler: async ({ supabase, userId }) => {
+          // First, so a match that finished while the app was closed is already in the balance read below.
+          const { currentSeat } = await import("@/lib/online-tables.server");
+          const tableId = await currentSeat(userId);
           const { data: profile, error } = await supabase
             .from("profiles")
-            .select("name, avatar, coins")
+            .select("name, avatar, coins, look, photo_path, art_day, art_count")
             .eq("id", userId)
             .maybeSingle();
           if (error) throw error;
           if (!profile) throw apiError(404, "Profile not found");
-          const { data: seat, error: seatError } = await supabase
-            .from("online_table_players")
-            .select("table_id")
-            .eq("user_id", userId)
-            .eq("active", true)
-            .maybeSingle();
-          if (seatError) throw seatError;
-          return { ...profile, tableId: seat?.table_id ?? null };
+          const { artLeft, lookOf, photoUrl } = await import("@/lib/faces.server");
+          return {
+            name: profile.name,
+            avatar: profile.avatar,
+            coins: profile.coins,
+            tableId,
+            look: lookOf(profile.look),
+            photoUrl: await photoUrl(profile.photo_path),
+            artLeft: artLeft(profile),
+          };
         },
       }),
       apiPatch({
         name: "updateMe",
-        input: z.object({ name: z.string().max(32).optional(), avatar: z.number().int().min(0).max(5).optional() }),
+        input: z.object({ name: z.string().max(32).optional(), avatar: z.number().int().min(0).max(5).optional(), look: Look.optional() }),
         output: z.object({ name: z.string(), avatar: z.number() }),
         handler: async ({ input, supabase, userId }) => {
           const name = input.name?.trim();
@@ -48,9 +60,10 @@ export const Route = createFileRoute("/api/public/me")({
             const problem = nameProblem(name);
             if (problem) throw apiError(400, problem);
           }
+          if (input.look && Object.keys(input.look).length > 24) throw apiError(400, "That character has too many parts.");
           const { data, error } = await supabase
             .from("profiles")
-            .update({ ...withoutUndefined({ name, avatar: input.avatar }), updated_at: new Date().toISOString() })
+            .update({ ...withoutUndefined({ name, avatar: input.avatar, look: input.look }), updated_at: new Date().toISOString() })
             .eq("id", userId)
             .select("name, avatar")
             .single();

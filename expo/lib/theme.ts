@@ -33,7 +33,11 @@ const baize = {
   railDeep: "#3d2a11",
   cardRed: "#b3261e",
   cardBack: "#7a1f1a",
-  chip: "#34d399",
+  chip: "#1fa971",
+  chipDeep: "#0c5a3c",
+  goldLight: "#ffe9a3",
+  goldDeep: "#8a5a12",
+  spot: "#fff4cf",
 } as const;
 
 // The idea: stamped ivory number tiles and a brass pot on green baize, in a lounge at night. Motion verb: drop and settle.

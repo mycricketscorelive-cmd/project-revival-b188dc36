@@ -20,7 +20,7 @@ export interface State {
   /** Green Coins: the practice currency. */
   green: number;
   rewards: R.Rewards;
-  profile: { name: string; avatar: number };
+  profile: { name: string; avatar: number; look?: Record<string, string> | null; photoUrl?: string | null };
   haptics: boolean;
   sound: boolean;
   /** Shows the chance of landing a bet on the player's turn. */

@@ -27,9 +27,12 @@ const baize = {
   border: "#25483a",
   input: "#17392b",
   // The table itself: felt, its wooden rail, and the red numerals on odd cards.
-  felt: "#11452f",
+  felt: "#11553a",
+  feltLight: "#1f8259",
   feltDeep: "#0b2c1f",
   rail: "#6b4a1f",
+  railLight: "#a8763a",
+  shadow: "#000000",
   railDeep: "#3d2a11",
   cardRed: "#b3261e",
   cardBack: "#7a1f1a",

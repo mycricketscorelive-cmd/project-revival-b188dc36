@@ -1,5 +1,5 @@
 // Choosing a picture from the phone and shrinking it to a small square before it is sent.
-import { requireOptionalNativeModule } from "expo-modules-core";
+import { requireOptionalNativeModule } from "expo";
 import { Platform } from "react-native";
 
 /** False on a build made before the picker was added: the app says so instead of failing. */

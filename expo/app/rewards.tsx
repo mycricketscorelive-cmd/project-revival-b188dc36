@@ -3,6 +3,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Coins } from "@/components/game/Coins";
+import { LobbyBackdrop } from "@/components/game/LobbyBackdrop";
 import { Countdown, useNow } from "@/components/native";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
@@ -82,10 +83,11 @@ export default function RewardsScreen() {
   );
 
   return (
-    <>
+    <View className="flex-1 bg-background">
+      <LobbyBackdrop dim />
       <Stack.Screen options={{ headerShown: true, title: "Rewards", headerBackTitle: "Lobby" }} />
       <ScrollView
-        className="flex-1 bg-background"
+        className="flex-1"
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[readable, { paddingHorizontal: space.margin, paddingBottom: insets.bottom + space.group }]}
       >
@@ -156,6 +158,6 @@ export default function RewardsScreen() {
           </Text>
         </Row>
       </ScrollView>
-    </>
+    </View>
   );
 }

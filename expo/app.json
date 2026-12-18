@@ -13,8 +13,8 @@
       "web"
     ],
     "ios": {
-      "supportsTablet": false,
-      "requireFullScreen": true,
+      "supportsTablet": true,
+      "requireFullScreen": false,
       "bundleIdentifier": "app.projectrevival.b76gwg"
     },
     "web": {
@@ -42,7 +42,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Vault 40 uses a photo you choose as your profile picture.",
-          "cameraPermission": false,
+          "cameraPermission": "Vault 40 uses your camera to take your profile picture.",
           "microphonePermission": false
         }
       ]

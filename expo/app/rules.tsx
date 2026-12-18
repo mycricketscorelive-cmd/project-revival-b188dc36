@@ -2,6 +2,7 @@ import { Stack, useRouter } from "expo-router";
 import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { LobbyBackdrop } from "@/components/game/LobbyBackdrop";
 import { Text } from "@/components/ui/Text";
 import { readable } from "@/lib/layout";
 import { space } from "@/lib/theme";
@@ -58,23 +59,24 @@ export default function Rules() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   return (
-    <>
+    <View className="flex-1 bg-background">
+      <LobbyBackdrop dim />
       <Stack.Screen options={{ headerShown: true, title: "Payouts" }} />
       <ScrollView
-        className="flex-1 bg-background"
+        className="flex-1 bg-background/90"
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[readable, { paddingHorizontal: space.margin, paddingBottom: insets.bottom + space.group }]}
       >
         <Pressable
           accessibilityRole="button"
           onPress={() => router.push("/ask")}
-          className="mt-inset min-h-[60px] justify-center rounded-control bg-secondary px-inset py-item active:opacity-80"
+          className="mt-inset min-h-[60px] justify-center rounded-card border border-border bg-card/95 px-inset py-item active:opacity-80"
         >
           <Text className="text-[17px] font-semibold text-primary">Ask about the rules</Text>
           <Text className="text-[15px] text-muted-foreground">Get any rule explained with an example</Text>
         </Pressable>
         {SECTIONS.map((section) => (
-          <View key={section.title} className="mt-group">
+          <View key={section.title} className="mt-group rounded-card border border-border/70 bg-card/95 p-inset">
             <Text className="text-[22px] font-bold">{section.title}</Text>
             {section.note ? <Text className="mt-stack text-[15px] text-muted-foreground">{section.note}</Text> : undefined}
             <View className="mt-item">
@@ -91,6 +93,6 @@ export default function Rules() {
           Coins are for play only. They cannot be bought back, cashed out or exchanged for anything.
         </Text>
       </ScrollView>
-    </>
+    </View>
   );
 }

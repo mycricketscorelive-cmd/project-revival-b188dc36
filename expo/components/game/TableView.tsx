@@ -167,8 +167,8 @@ function TimerRing({ endsAt, total, size }: { endsAt: number; total: number; siz
   const share = Math.min(1, left / total);
   const low = share < 0.25;
   return (
-    <View style={{ width: size, height: size }}>
-      <Svg width={size} height={size} accessible={false}>
+    <View style={{ width: size, height: size }} accessible={false}>
+      <Svg width={size} height={size}>
         <Circle cx={size / 2} cy={size / 2} r={r} stroke={c.railDeep} strokeWidth={5} fill="none" />
         <Circle
           cx={size / 2}
@@ -277,7 +277,8 @@ function TableArt({ w, h }: { w: number; h: number }) {
   const rx = w / 2 - 18;
   const ry = h / 2 - 42;
   return (
-    <Svg width={w} height={h} style={{ position: "absolute", left: 0, top: 0 }} accessible={false}>
+    <View style={{ position: "absolute", left: 0, top: 0 }} pointerEvents="none" accessible={false}>
+      <Svg width={w} height={h}>
       <Defs>
         <RadialGradient id="felt" cx="50%" cy="40%" r="62%">
           <Stop offset="0" stopColor={c.feltLight} />
@@ -302,7 +303,8 @@ function TableArt({ w, h }: { w: number; h: number }) {
       <Ellipse cx={cx} cy={cy} rx={rx - 14} ry={ry - 14} fill="url(#felt)" />
       <Ellipse cx={cx} cy={cy} rx={rx - 34} ry={ry - 34} fill="none" stroke={c.foreground} strokeOpacity={0.14} strokeWidth={1.5} />
       <Ellipse cx={cx} cy={cy - ry * 0.18} rx={rx * 0.7} ry={ry * 0.55} fill="url(#spot)" />
-    </Svg>
+      </Svg>
+    </View>
   );
 }
 

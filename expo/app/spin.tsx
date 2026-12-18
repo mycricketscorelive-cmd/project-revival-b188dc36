@@ -7,6 +7,7 @@ import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 
 import { CoinBurst } from "@/components/game/CoinBurst";
 import { Coins } from "@/components/game/Coins";
+import { LobbyBackdrop } from "@/components/game/LobbyBackdrop";
 import { restAngle, SpinWheel } from "@/components/game/SpinWheel";
 import { useNow } from "@/components/native";
 import { Text } from "@/components/ui/Text";
@@ -104,10 +105,11 @@ export default function Spin() {
   );
 
   return (
-    <>
+    <View className="flex-1 bg-background">
+      <LobbyBackdrop dim />
       <Stack.Screen options={{ headerShown: true, title: "Spin the wheel", headerBackTitle: "Lobby" }} />
       <ScrollView
-        className="flex-1 bg-background"
+        className="flex-1"
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[
           readable,
@@ -132,6 +134,6 @@ export default function Spin() {
           {side}
         </View>
       </ScrollView>
-    </>
+    </View>
   );
 }

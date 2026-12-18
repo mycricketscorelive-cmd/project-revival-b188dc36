@@ -3,6 +3,7 @@ import { SymbolView } from "expo-symbols";
 import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { LobbyBackdrop } from "@/components/game/LobbyBackdrop";
 import { Toggle } from "@/components/native";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
@@ -34,10 +35,11 @@ export default function Settings() {
   };
 
   return (
-    <>
+    <View className="flex-1 bg-background">
+      <LobbyBackdrop dim />
       <Stack.Screen options={{ headerShown: true, title: "Settings", headerBackTitle: "Lobby" }} />
       <ScrollView
-        className="flex-1 bg-background"
+        className="flex-1"
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[readable, { paddingLeft: insets.left + space.margin, paddingRight: insets.right + space.margin, paddingBottom: insets.bottom + space.group }]}
       >
@@ -104,6 +106,6 @@ export default function Settings() {
           Coins are for play only. They cannot be cashed out or exchanged for anything.
         </Text>
       </ScrollView>
-    </>
+    </View>
   );
 }

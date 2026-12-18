@@ -17,6 +17,8 @@ import { isEmbeddedWeb, LovablePreviewSafeArea } from "../components/lovable-pre
 import { LovablePreviewTextSelection } from "../components/lovable-preview-text-selection";
 import { LovableSimulatorGuard } from "../components/lovable-simulator-guard";
 import { platformStackOptions } from "../components/native/stackOptions";
+import { CharacterHeaderBadge } from "../components/game/CharacterHeaderBadge";
+import { HeaderBackButton } from "../components/game/HeaderBackButton";
 import { OSBridge } from "../components/os/OSBridge";
 import { ExpandHost } from "../components/ui/ExpandCard";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
@@ -116,6 +118,9 @@ export default function RootLayout() {
                       screenOptions={{
                         headerShown: false,
                         headerShadowVisible: false,
+                        headerBackVisible: false,
+                        headerLeft: () => <HeaderBackButton />,
+                        headerRight: () => <CharacterHeaderBadge />,
                         headerTintColor: navigationThemes[scheme].colors.text,
                         headerStyle: Platform.OS === "web" ? { backgroundColor: navigationThemes[scheme].colors.background } : undefined,
                         contentStyle: { backgroundColor: navigationThemes[scheme].colors.background },

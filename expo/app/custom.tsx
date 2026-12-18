@@ -4,6 +4,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text as RNText, 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Coins } from "@/components/game/Coins";
+import { LobbyBackdrop } from "@/components/game/LobbyBackdrop";
 import { SegmentedControl, Stepper } from "@/components/native";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
@@ -84,10 +85,11 @@ export default function Friends() {
   const short = coins !== null && coins < cfg.ante;
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-      <Stack.Screen options={{ headerShown: true, title: "Play with friends", headerBackTitle: "Play" }} />
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} className="bg-background">
+      <LobbyBackdrop dim />
+      <Stack.Screen options={{ headerShown: true, title: "Custom Room", headerBackTitle: "Select Mode" }} />
       <ScrollView
-        className="flex-1 bg-background"
+        className="flex-1"
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[readable, { paddingLeft: insets.left + space.margin, paddingRight: insets.right + space.margin, paddingBottom: insets.bottom + space.group }]}

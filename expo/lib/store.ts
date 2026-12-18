@@ -3,6 +3,7 @@ import { useSyncExternalStore } from "react";
 
 import { createMatch, type Difficulty, type Match } from "./game/match";
 import type { Mode, Ruleset } from "./game/rules";
+import type { EmoteId } from "./emotes";
 import { setHapticsEnabled } from "./haptics";
 import { afterHand, afterMatch, newStats, type Stats } from "./progress";
 import * as R from "./rewards";
@@ -29,6 +30,15 @@ export interface State {
   hints: boolean;
   /** Computer opponents act without a pause to think. */
   fastBots: boolean;
+  /** Character emote, lucky number (1-40) held card, coin/prop, lobby squad teammates, preferences, and joined clan. */
+  emote: EmoteId;
+  luckyNumber: number;
+  prop: string;
+  squadIds: string[];
+  country: string;
+  language: string;
+  matchLanguage: string;
+  clan: { id: string; tag: string; name: string; role: string } | null;
   stats: Stats;
   /** City tables already counted towards the player's level. */
   counted: string[];
@@ -77,6 +87,14 @@ const fresh = (): State => ({
   sound: true,
   hints: true,
   fastBots: false,
+  emote: "victory",
+  luckyNumber: 7,
+  prop: "card:7",
+  squadIds: [],
+  country: "IN",
+  language: "en",
+  matchLanguage: "en",
+  clan: null,
   stats: newStats(),
   counted: [],
   customAnte: 25,

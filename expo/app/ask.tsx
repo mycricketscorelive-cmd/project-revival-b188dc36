@@ -3,12 +3,14 @@ import { useRef, useState } from "react";
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { LobbyBackdrop } from "@/components/game/LobbyBackdrop";
+import { DropdownSelect } from "@/components/ui/DropdownSelect";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
-import { ApiError, askRules } from "@/lib/api.gen";
+import { askVaultAi } from "@/lib/game-ai";
 import { readable } from "@/lib/layout";
-import { isBackendAvailable } from "@/lib/lovable-api";
-import { useSession } from "@/lib/supabase-auth";
+import { LANGUAGES } from "@/lib/preferences";
+import { update, useStore } from "@/lib/store";
 import { space } from "@/lib/theme";
 
 interface Turn {
@@ -31,40 +33,31 @@ const HISTORY_TURNS = 8;
 
 export default function Ask() {
   const insets = useSafeAreaInsets();
-  const router = useRouter();
-  const { session, loading } = useSession();
+  const s = useStore();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
   const [waiting, setWaiting] = useState(false);
+  const [offlineOnly, setOfflineOnly] = useState(true);
   // The question that failed, kept so Retry can send it again.
   const [failed, setFailed] = useState<{ question: string; message: string } | null>(null);
   const list = useRef<FlatList<Turn>>(null);
   const nextId = useRef(1);
 
-  const backend = isBackendAvailable();
-  const signedIn = !!session;
-
   const send = async (question: string, earlier: Turn[]) => {
     setFailed(null);
     setWaiting(true);
     try {
-      const { answer } = await askRules({
+      const answer = await askVaultAi(
         question,
-        history: earlier.slice(-HISTORY_TURNS).map(({ role, text }) => ({ role, text })),
-      });
+        earlier.slice(-HISTORY_TURNS).map(({ role, text }) => ({ role, text })),
+        s.language,
+        offlineOnly ? "offline" : "auto",
+      );
       setTurns((now) => [...now, { id: nextId.current++, role: "assistant", text: answer }]);
-    } catch (e) {
-      const status = e instanceof ApiError ? e.status : 0;
+    } catch {
       setFailed({
         question,
-        message:
-          status === 429
-            ? "The rules helper is busy. Try again in a moment."
-            : status === 401
-              ? "Your sign-in has ended. Sign in again to ask."
-              : status === 503
-                ? "The rules helper is not available right now."
-                : "The answer could not be loaded. Check your connection and try again.",
+        message: "The Vault 40 AI helper could not respond right now. Try again.",
       });
     } finally {
       setWaiting(false);
@@ -88,32 +81,31 @@ export default function Ask() {
   };
 
   const header = (
-    <View className="pt-inset">
+    <View className="gap-stack pt-inset">
       <Text className="text-[15px] text-muted-foreground">
-        Ask anything about how Vault 40 is played or paid. Answers come from an AI helper that knows the rules, with a worked example.
+        Ask anything about Vault 40 in any language. This AI discusses Vault 40 rules, odds, tables, clans, and strategy only.
       </Text>
+      <DropdownSelect
+        label="AI Response Language"
+        value={s.language}
+        options={LANGUAGES.map((l) => ({ value: l.code, label: l.label, sublabel: l.native }))}
+        onChange={(code) => update({ language: code })}
+      />
+      <Pressable
+        accessibilityRole="switch"
+        accessibilityState={{ checked: offlineOnly }}
+        onPress={() => setOfflineOnly((prev) => !prev)}
+        className="flex-row items-center justify-between rounded-control border border-border/70 bg-card/95 px-item py-stack active:opacity-80"
+      >
+        <Text className="text-[13px] font-semibold text-foreground">
+          AI Mode: {offlineOnly ? "On-Device Offline AI (Zero Network)" : "Auto (Offline + Online LLM)"}
+        </Text>
+        <Text className="text-[12px] font-semibold text-primary">{offlineOnly ? "OFFLINE" : "AUTO"}</Text>
+      </Pressable>
     </View>
   );
 
-  const gate = !backend ? (
-    <Text className="mt-group text-[15px] text-muted-foreground">The rules helper cannot be reached from here right now.</Text>
-  ) : !signedIn && !loading ? (
-    <View className="mt-group gap-item">
-      <Text className="text-[17px] font-semibold">Sign in to ask</Text>
-      <Text className="text-[15px] text-muted-foreground">
-        The helper is for signed-in players. The Payouts screen stays open to everyone.
-      </Text>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => router.push("/sign-in")}
-        className="min-h-[52px] items-center justify-center rounded-control bg-primary active:opacity-80"
-      >
-        <Text className="text-[17px] font-semibold text-primary-foreground">Sign in</Text>
-      </Pressable>
-    </View>
-  ) : undefined;
-
-  const canAsk = backend && signedIn;
+  const canAsk = true;
 
   const footer = (
     <View>
@@ -153,7 +145,6 @@ export default function Ask() {
           </View>
         </View>
       ) : undefined}
-      {gate}
     </View>
   );
 
@@ -164,11 +155,13 @@ export default function Ask() {
       style={{ flex: 1 }}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
       keyboardVerticalOffset={Platform.OS === "ios" ? 90 : 0}
+      className="bg-background"
     >
+      <LobbyBackdrop dim />
       <Stack.Screen options={{ headerShown: true, title: "Ask about the rules" }} />
       <FlatList
         ref={list}
-        className="flex-1 bg-background"
+        className="flex-1 bg-background/95"
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         data={turns}
@@ -179,11 +172,11 @@ export default function Ask() {
         ListFooterComponent={footer}
         renderItem={({ item }) =>
           item.role === "user" ? (
-            <View className="mt-item max-w-[85%] self-end rounded-control bg-secondary px-inset py-item">
+            <View className="mt-item max-w-[85%] self-end rounded-control bg-secondary/95 px-inset py-item">
               <Text className="text-[17px]">{item.text}</Text>
             </View>
           ) : (
-            <View className="mt-item max-w-[92%] self-start rounded-control bg-card p-inset">
+            <View className="mt-item max-w-[92%] self-start rounded-control border border-border/70 bg-card/95 p-inset">
               <Text selectable className="text-[17px] leading-[24px]">
                 {item.text}
               </Text>
@@ -193,7 +186,7 @@ export default function Ask() {
       />
       {canAsk ? (
         <View
-          className="flex-row items-end gap-stack bg-background"
+          className="flex-row items-end gap-stack border-t border-border/70 bg-background/95"
           style={{ paddingHorizontal: space.margin, paddingTop: space.stack, paddingBottom: insets.bottom + space.stack }}
         >
           <Input

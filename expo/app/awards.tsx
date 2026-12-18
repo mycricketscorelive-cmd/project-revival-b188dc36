@@ -4,6 +4,7 @@ import { ScrollView, Text as RNText, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { LobbyBackdrop } from "@/components/game/LobbyBackdrop";
 import { Text } from "@/components/ui/Text";
 import { readable, useColumns } from "@/lib/layout";
 import { BADGES, levelFor, rankFor, RANKS, XP } from "@/lib/progress";
@@ -34,10 +35,11 @@ export default function Awards() {
   ];
 
   return (
-    <>
+    <View className="flex-1 bg-background">
+      <LobbyBackdrop dim />
       <Stack.Screen options={{ headerShown: true, title: "Level and badges", headerBackTitle: "Lobby" }} />
       <ScrollView
-        className="flex-1 bg-background"
+        className="flex-1"
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[readable, { paddingLeft: insets.left + space.margin, paddingRight: insets.right + space.margin, paddingBottom: insets.bottom + space.group }]}
       >
@@ -104,6 +106,6 @@ export default function Awards() {
           })}
         </View>
       </ScrollView>
-    </>
+    </View>
   );
 }

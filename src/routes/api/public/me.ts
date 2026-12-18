@@ -5,7 +5,7 @@ import { apiDelete, apiError, apiGet, apiHandlers, apiPatch, withoutUndefined } 
 
 import { Look } from "@/lib/api-schemas/table";
 
-import { nameProblem } from "../../../../expo/lib/name";
+import { nameProblem, sanitizeName } from "../../../../expo/lib/name";
 
 const Me = z.object({
   name: z.string(),
@@ -61,7 +61,7 @@ export const Route = createFileRoute("/api/public/me")({
         input: z.object({ name: z.string().max(32).optional(), avatar: z.number().int().min(0).max(5).optional(), look: Look.optional() }),
         output: z.object({ name: z.string(), avatar: z.number() }),
         handler: async ({ input, supabase, userId }) => {
-          const name = input.name?.trim();
+          const name = input.name !== undefined ? sanitizeName(input.name) : undefined;
           if (name !== undefined && name !== "") {
             const problem = nameProblem(name);
             if (problem) throw apiError(400, problem);
@@ -69,11 +69,14 @@ export const Route = createFileRoute("/api/public/me")({
           if (input.look && Object.keys(input.look).length > 24) throw apiError(400, "That character has too many parts.");
           const { data, error } = await supabase
             .from("profiles")
-            .update({ ...withoutUndefined({ name, avatar: input.avatar, look: input.look }), updated_at: new Date().toISOString() })
+            .update({ ...withoutUndefined({ name: name || undefined, avatar: input.avatar, look: input.look }), updated_at: new Date().toISOString() })
             .eq("id", userId)
             .select("name, avatar")
             .single();
-          if (error) throw error;
+          if (error) {
+            if (error.code === "23505") throw apiError(409, "That display name is already taken. Choose another.");
+            throw error;
+          }
           return data;
         },
       }),

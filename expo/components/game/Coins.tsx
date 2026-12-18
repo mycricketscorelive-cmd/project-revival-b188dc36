@@ -16,7 +16,7 @@ export function CoinMark({ kind, size }: { kind: CoinKind; size: number }) {
   const c = useThemeColors();
   if (kind === "practice") {
     return (
-      <Svg width={size} height={size} viewBox="0 0 24 24" accessible={false}>
+      <Svg width={size} height={size} viewBox="0 0 24 24">
         <Circle cx={12} cy={12} r={11.5} fill={c.chipDeep} />
         <Circle cx={12} cy={12} r={10} fill={c.chip} />
         {/* The white edge stripes of a casino chip. */}
@@ -29,7 +29,7 @@ export function CoinMark({ kind, size }: { kind: CoinKind; size: number }) {
     );
   }
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" accessible={false}>
+    <Svg width={size} height={size} viewBox="0 0 24 24">
       <Defs>
         <LinearGradient id="vaultGold" x1="0%" y1="0%" x2="100%" y2="100%">
           <Stop offset="0%" stopColor={c.goldLight} />

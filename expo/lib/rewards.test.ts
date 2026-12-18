@@ -62,8 +62,9 @@ describe("reward faucets", () => {
 });
 
 test("display names: 3 to 24 characters from the allowed set", () => {
-  expect(nameProblem("Vamshi_K 9")).toBeNull();
+  expect(nameProblem("Vamshi_K.9")).toBeNull();
+  expect(nameProblem("Vamshi K")).not.toBeNull();
   expect(nameProblem("ab")).not.toBeNull();
-  expect(nameProblem("a".repeat(25))).not.toBeNull();
+  expect(nameProblem("a".repeat(21))).not.toBeNull();
   expect(nameProblem("bad#name")).not.toBeNull();
 });

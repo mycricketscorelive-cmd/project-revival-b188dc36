@@ -125,20 +125,47 @@ export async function socialCounts(userId: string): Promise<{ requests: number; 
   return { requests, online: count ?? 0 };
 }
 
-/** Finds players by their Player ID, or by the start of their name. */
+/** Finds players by Player ID, partial name, or lists recommended active players when query is empty. */
 export async function searchPlayers(userId: string, query: string): Promise<PlayerCard[]> {
   const q = query.trim();
   const id = cleanPlayerId(q);
+  const digitsOnly = q.replace(/[\s-]/g, "");
   let rows: ProfileRow[];
   if (id) {
     const { data, error } = await supabaseAdmin.from("profiles").select(CARD_COLUMNS).eq("player_id", id).limit(1);
     if (error) throw error;
     rows = data;
+  } else if (q === "") {
+    const { data, error } = await supabaseAdmin
+      .from("profiles")
+      .select(CARD_COLUMNS)
+      .neq("id", userId)
+      .not("player_id", "is", null)
+      .order("last_seen_at", { ascending: false, nullsFirst: false })
+      .limit(SEARCH_LIMIT);
+    if (error) throw error;
+    rows = data;
+  } else if (/^\d{4,7}$/.test(digitsOnly)) {
+    const { data, error } = await supabaseAdmin
+      .from("profiles")
+      .select(CARD_COLUMNS)
+      .like("player_id", `${digitsOnly}%`)
+      .neq("id", userId)
+      .order("player_id")
+      .limit(SEARCH_LIMIT);
+    if (error) throw error;
+    rows = data;
   } else {
     if (q.length < 2) return [];
-    // The typed text is matched as it is: the characters that mean "anything" in a search are escaped.
-    const pattern = `${q.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`;
-    const { data, error } = await supabaseAdmin.from("profiles").select(CARD_COLUMNS).ilike("name", pattern).neq("id", userId).order("name").limit(SEARCH_LIMIT);
+    const escaped = q.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+    const pattern = `%${escaped}%`;
+    const { data, error } = await supabaseAdmin
+      .from("profiles")
+      .select(CARD_COLUMNS)
+      .ilike("name", pattern)
+      .neq("id", userId)
+      .order("last_seen_at", { ascending: false, nullsFirst: false })
+      .limit(SEARCH_LIMIT);
     if (error) throw error;
     rows = data;
   }
@@ -146,7 +173,8 @@ export async function searchPlayers(userId: string, query: string): Promise<Play
   if (found.length === 0) return [];
   const all = await friendshipsOf(userId);
   const relations = new Map(all.map((f) => [other(userId, f), relationOf(userId, f)]));
-  return cards(userId, found, relations);
+  const result = await cards(userId, found, relations);
+  return q === "" ? result.filter((p) => p.relation !== "friends") : result;
 }
 
 async function accountOf(playerId: string): Promise<string> {

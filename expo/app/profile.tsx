@@ -5,14 +5,19 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Avatar } from "@/components/game/Avatar";
 import { Coins } from "@/components/game/Coins";
+import { LobbyBackdrop } from "@/components/game/LobbyBackdrop";
+import { Stepper } from "@/components/native";
+import { DropdownSelect } from "@/components/ui/DropdownSelect";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
-import { deleteAccount, getMe, updateMe } from "@/lib/api.gen";
+import { ApiError, deleteAccount, getMe, updateMe } from "@/lib/api.gen";
+import { fetchMyClan, saveProfilePreferences, syncProfilePreferences } from "@/lib/community";
 import { tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { isBackendAvailable } from "@/lib/lovable-api";
 import { showPlayerId } from "@/lib/game/social";
-import { nameProblem } from "@/lib/name";
+import { NAME_MAX, nameProblem, sanitizeName } from "@/lib/name";
+import { COUNTRIES, LANGUAGES } from "@/lib/preferences";
 import { levelFor, rankFor } from "@/lib/progress";
 import { update, useStore } from "@/lib/store";
 import { signOut, useSession } from "@/lib/supabase-auth";
@@ -25,7 +30,7 @@ export default function Profile() {
   const toast = useToast();
   const s = useStore();
   const [name, setName] = useState(s.profile.name);
-  const problem = name.trim() === "" ? null : nameProblem(name);
+  const problem = name === "" ? null : nameProblem(name);
 
   const router = useRouter();
   const { session } = useSession();
@@ -35,6 +40,8 @@ export default function Profile() {
 
   useFocusEffect(
     useCallback(() => {
+      syncProfilePreferences().catch(() => {});
+      fetchMyClan().catch(() => {});
       if (!session || !backend) {
         setCoins(null);
         return;
@@ -48,13 +55,36 @@ export default function Profile() {
   // The name and seat colour are shown at city tables too, so a signed-in player's copy follows.
   const sync = (patch: { name?: string; avatar?: number }) => {
     if (!session || !backend) return;
-    updateMe(patch).catch(() => toast.show({ message: "Saved on this phone. It could not be saved to your online account." }));
+    updateMe(patch).catch((e) =>
+      toast.show({
+        message:
+          e instanceof ApiError && (e.status === 409 || e.status === 400)
+            ? e.message
+            : "Saved on this phone. It could not be saved to your online account.",
+      }),
+    );
   };
 
-  const saveName = () => {
-    if (problem) return;
-    update({ profile: { ...s.profile, name: name.trim() } });
-    sync({ name: name.trim() });
+  const saveName = async () => {
+    const clean = sanitizeName(name);
+    setName(clean);
+    if (!clean || nameProblem(clean)) return;
+    if (session && backend) {
+      try {
+        const saved = await updateMe({ name: clean });
+        update({ profile: { ...s.profile, name: saved.name } });
+        toast.show({ message: "Display name saved" });
+      } catch (e) {
+        toast.show({
+          message:
+            e instanceof ApiError && (e.status === 409 || e.status === 400)
+              ? e.message
+              : "Could not save display name online.",
+        });
+      }
+      return;
+    }
+    update({ profile: { ...s.profile, name: clean } });
   };
 
   const removeAccount = async () => {
@@ -80,10 +110,11 @@ export default function Profile() {
   const lv = levelFor(s.stats.xp);
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} className="bg-background">
+      <LobbyBackdrop dim />
       <Stack.Screen options={{ headerShown: true, title: "Your profile" }} />
       <ScrollView
-        className="flex-1 bg-background"
+        className="flex-1"
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[readable, { paddingHorizontal: space.margin, paddingBottom: insets.bottom + space.group }]}
@@ -114,6 +145,17 @@ export default function Profile() {
               {coins !== null ? <Coins amount={coins} size={17} kind="real" /> : <Text className="text-[15px] text-muted-foreground">–</Text>}
             </View>
           </View>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => (router.back(), router.push("/clan"))}
+            style={{ borderColor: c.goldDeep }}
+            className="mt-stack flex-row items-center justify-between self-stretch rounded-control border bg-card/85 px-item py-stack active:opacity-75"
+          >
+            <Text className="text-[13px] text-muted-foreground">Clan</Text>
+            <Text className="text-[14px] font-semibold text-primary">
+              {s.clan ? `[${s.clan.tag}] ${s.clan.name}` : "Join or create a Clan →"}
+            </Text>
+          </Pressable>
           <Pressable accessibilityRole="button" onPress={() => (router.back(), router.push("/awards"))} className="min-h-[44px] justify-center active:opacity-60">
             <Text className="text-[15px] font-semibold text-primary">See your level and badges</Text>
           </Pressable>
@@ -122,21 +164,54 @@ export default function Profile() {
         <Text className="mt-group text-[13px] text-muted-foreground">Display name</Text>
         <TextInput
           value={name}
-          onChangeText={setName}
+          onChangeText={(text) => setName(sanitizeName(text))}
           onBlur={saveName}
           onSubmitEditing={saveName}
-          placeholder="You"
+          placeholder="UniqueName"
           placeholderTextColor={c.mutedForeground}
-          autoCapitalize="words"
+          autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="done"
-          maxLength={32}
+          maxLength={NAME_MAX}
           accessibilityLabel="Display name"
           className="mt-stack min-h-[48px] rounded-control bg-secondary px-inset text-[17px] text-foreground"
         />
         <Text className={cn("mt-stack text-[13px]", problem ? "text-destructive" : "text-muted-foreground")}>
-          {problem ?? "Shown at your seat. 3 to 24 characters."}
+          {problem ?? `Unique name, 3 to ${NAME_MAX} chars (letters, numbers, _ . - only, no spaces).`}
         </Text>
+
+        <View className="mt-group gap-item">
+          <Stepper
+            label="Lucky Number (1-40)"
+            detail={`Your character holds Lucky Card #${s.luckyNumber} in the lobby`}
+            value={s.luckyNumber}
+            min={1}
+            max={40}
+            onChange={(n) => (tick(), update({ luckyNumber: n, prop: `card:${n}` }))}
+          />
+          <DropdownSelect
+            label="Language preference (Matchmaking & Chat)"
+            value={s.language}
+            options={LANGUAGES.map((l) => ({ value: l.code, label: l.label, sublabel: l.native }))}
+            onChange={(code) => {
+              const label = LANGUAGES.find((l) => l.code === code)?.label ?? code;
+              saveProfilePreferences({ language: code })
+                .then(() => toast.show({ message: `Language set to ${label}` }))
+                .catch(() => {});
+            }}
+          />
+          <DropdownSelect
+            label="Country / Server Region"
+            value={s.country}
+            options={COUNTRIES.map((r) => ({ value: r.code, label: r.label, sublabel: r.code }))}
+            onChange={(code) => {
+              const label = COUNTRIES.find((r) => r.code === code)?.label ?? code;
+              saveProfilePreferences({ country: code })
+                .then(() => toast.show({ message: `Server region set to ${label}` }))
+                .catch(() => {});
+            }}
+          />
+        </View>
 
         <Text className="mt-group text-[13px] text-muted-foreground">Avatar background</Text>
         <View className="mt-stack flex-row justify-between">

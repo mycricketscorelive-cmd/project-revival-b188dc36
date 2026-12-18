@@ -72,7 +72,7 @@ export default function SignIn() {
     if (password.length < 8) return setProblem("Use a password of at least 8 characters.");
     if (mode === "up") {
       const bad = nameProblem(name);
-      if (bad) return setProblem(bad);
+      if (bad) return setProblem(`Display name: ${bad}`);
       if (again !== password) return setProblem("The two passwords are not the same.");
     }
     setProblem(null);

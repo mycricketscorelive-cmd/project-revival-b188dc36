@@ -1,5 +1,4 @@
-import { Stack } from "expo-router";
-import { useState } from "react";
+import { Stack, useRouter } from "expo-router";
 import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -18,11 +17,11 @@ import {
   HOURLY,
   readyAt,
   rollWeek,
-  SPIN_PRIZES,
   spinsLeft,
   WEEKLY_TIERS,
   weeklyAmount,
 } from "@/lib/rewards";
+import { sound } from "@/lib/sound";
 import { claimReward, type RewardKind, useStore } from "@/lib/store";
 import { space, useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -57,7 +56,7 @@ export default function RewardsScreen() {
   const toast = useToast();
   const s = useStore();
   const now = useNow("second").getTime();
-  const [prize, setPrize] = useState<number | null>(null);
+  const router = useRouter();
 
   const r = rollWeek(s.rewards, now);
   const hourlyAt = readyAt(r.lastHourly, HOUR_MS);
@@ -71,7 +70,7 @@ export default function RewardsScreen() {
     const coins = claimReward(kind);
     if (coins === null) return;
     success();
-    if (kind === "spin") setPrize(coins);
+    sound.chip();
     toast.show({ message: `${coins} Green Coins added` });
   };
 
@@ -84,7 +83,7 @@ export default function RewardsScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ headerShown: true, title: "Rewards" }} />
+      <Stack.Screen options={{ headerShown: true, title: "Rewards", headerBackTitle: "Lobby" }} />
       <ScrollView
         className="flex-1 bg-background"
         contentInsetAdjustmentBehavior="automatic"
@@ -135,25 +134,13 @@ export default function RewardsScreen() {
           </View>
         ) : undefined}
 
-        <Text className="mt-group text-[22px] font-bold">Spin</Text>
+        <Text className="mt-group text-[22px] font-bold">Prize wheel</Text>
         <Text className="mt-inline text-[15px] text-muted-foreground">
           {spins > 0 ? (spins === 1 ? "1 spin left" : `${spins} spins left`) : "One free spin each day. Vault chests add more."}
         </Text>
-        <View className="mt-item flex-row gap-inline">
-          {SPIN_PRIZES.map((p) => (
-            <View
-              key={p}
-              className={cn("min-h-[44px] flex-1 items-center justify-center rounded-control", p === prize ? "bg-primary" : "bg-secondary")}
-            >
-              <Text className={cn("text-[15px] font-semibold", p === prize ? "text-primary-foreground" : "text-foreground")}>{p}</Text>
-            </View>
-          ))}
+        <View className="mt-item">
+          <ClaimButton label={spins > 0 ? "Go to the wheel" : "See the wheel"} onPress={() => router.push("/spin")} />
         </View>
-        {spins > 0 ? (
-          <View className="mt-item">
-            <ClaimButton label="Spin" onPress={() => claim("spin")} />
-          </View>
-        ) : undefined}
 
         <Text className="mt-group text-[22px] font-bold">Weekly loyalty</Text>
         <Row
